@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portofolio Pribadi | Rafi</title>
+    <meta name="description" content="Portofolio pribadi sederhana, elegan, dan profesional dengan tema mewah Navy Green & Gold.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <meta name="color-scheme" content="light dark">
+    <!-- Runs before paint to prevent light/dark theme flash on reload -->
+    <script>
+        (function() {
+            try {
+                var savedTheme = localStorage.getItem('theme-preference');
+                if (savedTheme === 'dark' || savedTheme === 'light') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                    var metaScheme = document.querySelector('meta[name="color-scheme"]');
+                    if (metaScheme) metaScheme.content = savedTheme;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="bg-motion-layer" id="bg-motion-layer" aria-hidden="true">
+        <div class="bg-dot-drift"></div>
+        <svg class="bg-shape bg-shape-1" data-depth="0.03" viewBox="0 0 80 80" width="80" height="80">
+            <path d="M40 4 L49 31 L76 40 L49 49 L40 76 L31 49 L4 40 L31 31 Z" fill="var(--c-yellow)" stroke="var(--c-border)" stroke-width="3"/>
+        </svg>
+        <svg class="bg-shape bg-shape-2" data-depth="-0.025" viewBox="0 0 84 84" width="84" height="84">
+            <circle cx="42" cy="42" r="36" fill="var(--c-lime)" stroke="var(--c-border)" stroke-width="3"/>
+            <circle cx="42" cy="42" r="22" fill="none" stroke="var(--c-border)" stroke-width="2.5"/>
+            <circle cx="42" cy="42" r="9" fill="var(--bg-canvas)" stroke="var(--c-border)" stroke-width="2.5"/>
+        </svg>
+        <svg class="bg-shape bg-shape-3" data-depth="0.04" viewBox="0 0 92 44" width="92" height="44">
+            <rect x="4" y="4" width="84" height="36" rx="18" fill="var(--c-pink)" stroke="var(--c-border)" stroke-width="3"/>
+            <line x1="26" y1="4" x2="26" y2="40" stroke="var(--c-border)" stroke-width="2.5"/>
+            <line x1="66" y1="4" x2="66" y2="40" stroke="var(--c-border)" stroke-width="2.5"/>
+        </svg>
+        <svg class="bg-shape bg-shape-4" data-depth="-0.03" viewBox="0 0 76 76" width="76" height="76">
+            <polygon points="38,6 70,66 6,66" fill="var(--c-yellow)" stroke="var(--c-border)" stroke-width="3"/>
+        </svg>
+        <svg class="bg-shape bg-shape-5" data-depth="0.02" viewBox="0 0 72 72" width="72" height="72">
+            <rect x="6" y="6" width="60" height="60" rx="6" fill="var(--bg-surface)" stroke="var(--c-border)" stroke-width="3"/>
+            <rect x="6" y="6" width="30" height="30" fill="var(--c-lime)" stroke="var(--c-border)" stroke-width="2.5"/>
+            <rect x="36" y="36" width="30" height="30" fill="var(--c-pink)" stroke="var(--c-border)" stroke-width="2.5"/>
+        </svg>
+        <svg class="bg-shape bg-shape-6" data-depth="-0.035" viewBox="0 0 88 52" width="88" height="52">
+            <polyline points="6,42 26,14 46,38 66,10 82,34" fill="none" stroke="var(--c-border)" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"/>
+            <polyline points="6,42 26,14 46,38 66,10 82,34" fill="none" stroke="var(--c-pink)" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+        </svg>
+    </div>
+
+    <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
+
+    <header class="header">
+        <nav class="navbar container" aria-label="Navigasi utama">
+            <a href="#home" class="logo">
+                <span class="logo-gold">ACHNRRFQ</span>
+            </a>
+
+            <ul class="nav-links" id="nav-links">
+                <li><a href="#home" class="nav-link active">Beranda</a></li>
+                <li><a href="#about" class="nav-link">Tentang</a></li>
+                <li><a href="#experience" class="nav-link">Pengalaman</a></li>
+                <li><a href="#projects" class="nav-link">Proyek</a></li>
+                <li><a href="#awards" class="nav-link">Prestasi</a></li>
+                <li><a href="#contact" class="nav-link">Kontak</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <button class="motion-toggle-btn" id="motion-toggle-btn" aria-label="Jeda animasi latar" aria-pressed="false" title="Jeda atau putar animasi latar" type="button">
+                    <i class="fa-solid fa-pause icon-motion-pause" aria-hidden="true"></i>
+                    <i class="fa-solid fa-play icon-motion-play" aria-hidden="true"></i>
+                </button>
+
+                <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Ganti mode gelap atau terang" title="Ganti mode gelap/terang" type="button">
+                    <i class="fa-solid fa-moon icon-moon" aria-hidden="true"></i>
+                    <i class="fa-solid fa-sun icon-sun" aria-hidden="true"></i>
+                </button>
+
+                <button class="menu-toggle" id="menu-toggle" aria-label="Buka Menu Navigasi" aria-expanded="false" aria-controls="nav-links" type="button">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    <span class="menu-toggle-label">Menu</span>
+                </button>
+            </div>
+        </nav>
+        <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    </header>
+
+    <div class="marquee-strip" id="marquee-strip">
+        <div class="marquee-viewport" aria-hidden="true">
+            <div class="marquee-track">
+                <span>✦ JUNIOR ACCOUNTING</span>
+                <span>✦ JUNIOR WEB DEVELOPER</span>
+                <span>✦ MUSIC ENTHUSIAST</span>
+                <span>✦ JUNIOR ACCOUNTING</span>
+                <span>✦ JUNIOR WEB DEVELOPER</span>
+                <span>✦ MUSIC ENTHUSIAST</span>
+                <span>✦ JUNIOR ACCOUNTING</span>
+                <span>✦ JUNIOR WEB DEVELOPER</span>
+                <span>✦ MUSIC ENTHUSIAST</span>
+                <span>✦ JUNIOR ACCOUNTING</span>
+                <span>✦ JUNIOR WEB DEVELOPER</span>
+                <span>✦ MUSIC ENTHUSIAST</span>
+            </div>
+        </div>
+        <button class="marquee-toggle" id="marquee-toggle" type="button" aria-label="Jeda teks berjalan" aria-pressed="false" title="Jeda atau lanjutkan teks berjalan">
+            <i class="fa-solid fa-pause icon-pause" aria-hidden="true"></i>
+            <i class="fa-solid fa-play icon-play" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <main id="main-content" tabindex="-1">
+
+        <section class="hero-section" id="home">
+            <div class="container hero-container">
+                <div class="hero-text">
+                    <div class="badge-status">
+                        <span> Bismillah S.tr AK</span>
+                    </div>
+
+                    <h1 class="hero-title">
+                        Halo, Saya <span class="hero-highlight">Rafi</span>
+                    </h1>
+
+                    <div class="subtitle-wrap">
+                        <h2 class="hero-subtitle">Junior Accounting , Junior Web Developer & Music Enthusiast </h2>
+                        <button class="audio-wave" id="audio-wave" type="button" aria-label="Ubah tempo visualizer musik" title="Klik untuk mengubah tempo visualizer musik!">
+                            <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    <p class="hero-description">
+                        Saya seorang mahasiswa semester 5 yang sedang belajar mengenai basic HTML. Saya senang mempelajari hal-hal baru. saya juga menyukai dunia musik terlebih pada komposisi lagu. ga jauh jauh dari itu saya juga sedang menempuh pendidikan di bidang akuntansi. Saya ingin mengembangkan kemampuan saya di bidang web development dan akuntansi secara bersamaan.
+                    </p>
+
+                    <div class="hero-buttons">
+                        <a href="#about" class="btn btn-gold">
+                            <i class="fa-solid fa-user" aria-hidden="true"></i> Tentang Saya
+                        </a>
+                        <a href="#projects" class="btn btn-outline-gold">
+                            <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Lihat Proyek
+                        </a>
+                    </div>
+
+                    <div class="hero-socials">
+                        <span>Terhubung:</span>
+                        <a href="https://github.com/evnxx12" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+                        <a href="https://www.instagram.com/achnrrfq?stkn=OWx0ejJrNTRidHZj" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+
+                <div class="hero-image-box">
+                    <div class="image-wrapper">
+                        <img src="profil2.jpg" alt="rafi" width="720" height="1280" fetchpriority="high" decoding="async">
+                        <button class="sticker-badge spin-flower" id="flower-badge" type="button" aria-label="Putar stiker pesawat" title="Klik untuk memutar pesawat!">
+                            <img src="plane.png" alt="" class="flower-svg" width="921" height="921" draggable="false" decoding="async">
+                        </button>
+                        <div class="sticker-tag">♫ achnrrfq</div>
+
+                        <button class="abstract-widget" id="abstract-widget" type="button" aria-label="Animasikan karya seni abstrak" title="Karya Seni Abstrak - Klik untuk animasi!">
+                            <div class="widget-inner" aria-hidden="true">
+                                <div class="widget-arches">
+                                    <span></span><span></span><span></span>
+                                </div>
+                                <div class="widget-blocks">
+                                    <div class="block-red"></div>
+                                    <div class="block-lime">Aa</div>
+                                    <div class="block-stripes"></div>
+                                </div>
+                                <div class="widget-hex">
+                                    <div class="hex-hole"></div>
+                                </div>
+                            </div>
+                            <span class="corner-handle ch-tl" aria-hidden="true"></span>
+                            <span class="corner-handle ch-tr" aria-hidden="true"></span>
+                            <span class="corner-handle ch-bl" aria-hidden="true"></span>
+                            <span class="corner-handle ch-br" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section about-section" id="about">
+            <div class="container">
+                <div class="section-title-box section-title-left">
+                    <span class="section-tag">Mengenal Saya</span>
+                    <h2 class="section-title">Tentang <span class="gold-text">Saya</span></h2>
+                    <div class="title-underline" aria-hidden="true"></div>
+                </div>
+
+                <div class="about-grid">
+                    <div class="about-image-box">
+                        <div class="about-frame">
+                            <img src="profil1.jpg.jpeg" alt="rafi" width="1200" height="1600" loading="lazy" decoding="async">
+                        </div>
+                    </div>
+
+                    <div class="about-content">
+                        <h3>Mencari,Memahami,Membagikan & Mengikhlaskan </h3>
+                        <p>
+                            Halo! Saya seorang mahasiswa semester 5 yang sedang menempuh pendidikan di bidang komputerisasi akuntansi. di prodi saya selain harus menguasai akuntansi saya juga harus mempelajari mengenai cara kerja sistem komputer dan cara membuat website. disela sela pusingnya di dunia perkuliahan saya juga dibilang seorang musisi dimana saya suka sekali mengenai hal hal yang berbau musik terutama musik indie folk dan jazz.
+                        </p>
+                        <p>
+                            Saat ini saya aktif mengeksplorasi dasar-dasar HTML, CSS, dan JavaScript modern untuk menciptakan website yang responsif di berbagai perangkat.
+                        </p>
+
+                        <div class="stats-row">
+                            <a href="#projects" class="stat-link">
+                                <article class="stat-card">
+                                    <h4 class="stat-number">4</h4>
+                                    <p class="stat-label">Projek Selesai <i class="fa-solid fa-arrow-right stat-arrow" aria-hidden="true"></i></p>
+                                </article>
+                            </a>
+                            <div class="stat-card">
+                                <h4 class="stat-number">9</h4>
+                                <p class="stat-label">Keahlian yang Dipelajari</p>
+                            </div>
+                            <div class="stat-card">
+                                <h4 class="stat-number">SEMESTER 5</h4>
+                                <p class="stat-label">Komputerisasi Akuntansi</p>
+                            </div>
+                        </div>
+
+                        <div class="skills-box">
+                            <h4>Keahlian yang Dipelajari:</h4>
+                            <div class="skills-list">
+                                <span class="skill-pill"><i class="fa-solid fa-code" aria-hidden="true"></i> HTML</span>
+                                <span class="skill-pill"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</span>
+                                <span class="skill-pill"><i class="fa-solid fa-table" aria-hidden="true"></i> Spreadsheet</span>
+                                <span class="skill-pill"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</span>
+                                <span class="skill-pill"><i class="fa-solid fa-database" aria-hidden="true"></i> Dasar Database SQL</span>
+                                <span class="skill-pill"><i class="fa-solid fa-cubes" aria-hidden="true"></i> Odoo</span>
+                                <span class="skill-pill"><i class="fa-solid fa-music" aria-hidden="true"></i> Bandlabs</span>
+                                <span class="skill-pill"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Reaper</span>
+                                <span class="skill-pill"><i class="fa-solid fa-file-word" aria-hidden="true"></i> Ms Word</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section experience-section" id="experience">
+            <div class="container experience-layout">
+                <div class="section-title-box section-title-sticky">
+                    <span class="gold-text section-kicker-exp">Setiap Langkah Saya</span>
+                    <h2 class="section-title"><span class="gold-text">Pengalaman & Organisasi</span></h2>
+                    <div class="title-underline" aria-hidden="true"></div>
+                </div>
+
+                <div class="timeline-container">
+                    <article class="timeline-card">
+                        <div class="timeline-header">
+                            <span class="timeline-year"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 2006 - Sekarang</span>
+                            <h3 class="timeline-role">Alhamdulilah Saya Hidup</h3>
+                            <h4 class="timeline-company">Rumah Sakit Ibu Dan Anak</h4>
+                        </div>
+                        <p class="timeline-desc">
+                            Saya bersyukur masih diberi kesempatan untuk hidup dan bernafas di dunia ini. Saya ingin memanfaatkan hidup saya dengan hal hal yang bermanfaat bagi diri saya sendiri dan orang lain.
+                        </p>
+                    </article>
+
+                    <article class="timeline-card">
+                        <div class="timeline-header">
+                            <span class="timeline-year"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 2023</span>
+                            <h3 class="timeline-role">Juara 2 lomba Musikalisasi Puisi Tingkat Provinsi </h3>
+                            <h4 class="timeline-company">Balai Bahasa Provinsi Jawa Tengah</h4>
+                        </div>
+                        <p class="timeline-desc">
+                            Lomba Musikalisasi Puisi yang diadakan oleh Balai Bahasa Provinsi Jawa Tengah 
+                        </p>
+                    </article>
+
+                    <article class="timeline-card">
+                        <div class="timeline-header">
+                            <span class="timeline-year"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 2025-2026</span>
+                            <h3 class="timeline-role">KETUA DAN WAKIL DIVISI MUSIK </h3>
+                            <h4 class="timeline-company">Komunitas Seni Polines</h4>
+                        </div>
+                        <p class="timeline-desc">
+                            Bertanggung jawab atas jalannya divisi musik di komunitas seni polines, mengatur jadwal latihan, dan memimpin pertunjukan musik.
+                        </p>
+                    </article>
+
+                    <article class="timeline-card">
+                        <div class="timeline-header">
+                            <span class="timeline-year"><i class="fa-regular fa-calendar" aria-hidden="true"></i>2026</span>
+                            <h3 class="timeline-role">ASISTEN MUSIC DIRECTOR PENTAS KONSEP 2026 </h3>
+                            <h4 class="timeline-company">Komunitas Seni Polines</h4>
+                        </div>
+                        <p class="timeline-desc">
+                            Bertanggung jawab atas musik yang dibuat selama pertunjukan, mengatur sound system, dan memastikan kualitas audio yang optimal.
+                        </p>
+                    </article>
+
+                    <article class="timeline-card">
+                        <div class="timeline-header">
+                            <span class="timeline-year"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 2026 </span>
+                            <h3 class="timeline-role">JUARA 2 CIPTA KARYA </h3>
+                            <h4 class="timeline-company">Sanggar Kala Semarang</h4>
+                        </div>
+                        <p class="timeline-desc">
+                            Menjuarai lomba cipta lagu dengan lagu saya yang berjudul "Tukar Pandang"
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section projects-section" id="projects">
+            <div class="container">
+                <div class="section-title-box section-title-left">
+                    <span class="section-tag">Karya Pilihan</span>
+                    <h2 class="section-title">Koleksi <span class="gold-text">Proyek</span></h2>
+                    <div class="title-underline" aria-hidden="true"></div>
+                </div>
+
+                <div class="projects-grid">
+                    <article class="project-card">
+                        <div class="project-img-box">
+                            <img src="projek1.jpg.png" alt="rafi" width="998" height="438" loading="lazy" decoding="async">
+                        </div>
+                        <div class="project-info">
+                            <span class="project-category">Aplikasi Visual Basic</span>
+                            <h3 class="project-title">Aplikasi Inventaris & laporan keuangan sederhana </h3>
+                            <p class="project-desc">
+                                aplikasi berbasis desktop untuk pencatatan barang masuk dan keluar, serta laporan keuangan sederhana dengan antarmuka yang mudah digunakan.
+                            </p>
+                            <div class="project-tags">
+                                <span>Visual Basic</span>
+                                <span>Database Access</span>
+                                <span>Form Input</span>
+                            </div>
+                            <div class="project-links">
+                                <a href="projek1.jpg.png" target="_blank" rel="noopener noreferrer" class="link-btn"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Lihat Gambar</a>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="project-card">
+                        <div class="project-img-box">
+                            <img src="projek2.jpg.png" alt="rafi" width="1868" height="846" loading="lazy" decoding="async">
+                        </div>
+                        <div class="project-info">
+                            <span class="project-category">Odoo ERP </span>
+                            <h3 class="project-title">Odoo Database serta sistem kasir sederhana pada Restorant PREKKHONG</h3>
+                            <p class="project-desc">
+                                Sistem kasir dan manajemen inventaris berbasis Odoo dengan antarmuka yang responsif dan integrasi modul penjualan, pembelian, dan Akuntansi.
+                            </p>
+                            <div class="project-tags">
+                                <span>Odoo ERP</span>
+                            </div>
+                            <div class="project-links">
+                                <a href="projek2.jpg.png" target="_blank" rel="noopener noreferrer" class="link-btn"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Lihat Gambar</a>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="project-card">
+                        <div class="project-img-box">
+                            <img src="projek3(1).png.png" alt="rafi" width="1917" height="912" loading="lazy" decoding="async">
+                        </div>
+                        <div class="project-info">
+                            <span class="project-category">Odoo ERP </span>
+                            <h3 class="project-title">Merancang sistem Rental sederhana untuk Studio Musik Singgasana </h3>
+                            <p class="project-desc">
+                                sistem rental berbasis Odoo untuk manajemen peminjaman alat musik, jadwal latihan, dan laporan keuangan sederhana dengan antarmuka yang user-friendly.
+                            </p>
+                            <div class="project-tags">
+                                <span>Odoo ERP</span>
+                            </div>
+                            <div class="project-links">
+                                <a href="projek3(1).png.png" target="_blank" rel="noopener noreferrer" class="link-btn"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Lihat Gambar</a>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="project-card">
+                        <div class="project-img-box">
+                            <img src="Projek 4.png" alt="rafi" width="1920" height="1080" loading="lazy" decoding="async">
+                        </div>
+                        <div class="project-info">
+                            <span class="project-category">Game pixel Plane  </span>
+                            <h3 class="project-title">Merancang sistem Endless Game  </h3>
+                            <p class="project-desc">
+                                Game pixel plane berbasis HTML, CSS, dan JavaScript dengan mekanisme permainan yang sederhana namun menantang, menampilkan grafis retro dan kontrol yang responsif.
+                            </p>
+                            <div class="project-tags">
+                                <span>html,js,CSS</span>
+                            </div>
+                            <div class="project-links">
+                                <a href="https://evnxx12.itch.io/pixel-plane" target="_blank" rel="noopener noreferrer" class="link-btn"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> buka projek</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section awards-section" id="awards">
+            <div class="container">
+                <div class="section-title-box section-title-awards">
+                    <span class="section-tag">prestasi yang diraih </span>
+                    <h2 class="section-title">Prestasi</h2>
+                    <div class="title-underline" aria-hidden="true"></div>
+                </div>
+
+                <div class="awards-grid">
+                    <article class="award-card">
+                        <div class="award-top">
+                            <div class="award-icon-box" aria-hidden="true">
+                                <i class="fa-solid fa-crown"></i>
+                            </div>
+                            <span class="award-badge">Juara 2</span>
+                        </div>
+                        <h3 class="award-title">Juara 2 Musikalisasi Puisi </h3>
+                        <p class="award-issuer"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> Balai Bahasa Provinsi Jawa Tengah </p>
+                        <p class="award-desc">
+                            Meraih Juara 2 dalam lomba musikalisasi puisi tingkat provinsi dengan penampilan kreatif dan interpretasi yang mendalam.
+                        </p>
+                        <span class="award-year"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> 2024</span>
+                    </article>
+
+                    <article class="award-card">
+                        <div class="award-top">
+                            <div class="award-icon-box" aria-hidden="true">
+                                <i class="fa-solid fa-certificate"></i>
+                            </div>
+                            <span class="award-badge">Juara 2 </span>
+                        </div>
+                        <h3 class="award-title">Juara 2 Cipta Karya </h3>
+                        <p class="award-issuer"><i class="fa-solid fa-award" aria-hidden="true"></i> Sanggar Kala </p>
+                        <p class="award-desc">
+                            Meraih Juara 2 dalam lomba cipta karya dengan lagu berjudul "Tukar Pandang" yang menampilkan kreativitas dan kualitas musik yang tinggi.
+                        </p>
+                        <span class="award-year"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> 2024</span>
+                    </article>
+
+                    <article class="award-card">
+                        <div class="award-top">
+                            <div class="award-icon-box" aria-hidden="true">
+                                <i class="fa-solid fa-medal"></i>
+                            </div>
+                            <span class="award-badge">Predikat Baik</span>
+                        </div>
+                        <h3 class="award-title">sertifikat basic Odoo </h3>
+                        <p class="award-issuer"><i class="fa-solid fa-code" aria-hidden="true"></i> Odoo online </p>
+                        <p class="award-desc">
+                            Meraih sertifikat basic Odoo dengan predikat baik, menunjukkan pemahaman dasar tentang penggunaan dan konfigurasi sistem Odoo ERP.
+                        </p>
+                        <span class="award-year"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> 2026</span>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section contact-section" id="contact">
+            <div class="container">
+                <div class="contact-grid">
+                    <div class="contact-intro">
+                        <div class="section-title-box section-title-left">
+                            <span class="section-tag">Komunikasi</span>
+                            <h2 class="section-title">Hubungi <span class="gold-text">Saya</span></h2>
+                            <div class="title-underline" aria-hidden="true"></div>
+                        </div>
+
+                        <div class="contact-copy">
+                            <h3>Mari Kita Jalin Komunikasi</h3>
+                            <p>
+                                Jika Anda memiliki pertanyaan seputar proyek, tawaran magang, atau sekadar ingin berdiskusi santai tentang web development? Jangan Sungkan untuk menghubungi saya melalui email, WhatsApp, atau media sosial.see you!!!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="contact-info-card">
+                        <div class="contact-items">
+                            <div class="contact-item">
+                                <div class="icon-wrap" aria-hidden="true"><i class="fa-solid fa-envelope"></i></div>
+                                <div class="contact-meta">
+                                    <span class="label">Email Pribadi:</span>
+                                    <div class="copy-box">
+                                        <a href="mailto:achmadnurrafiqi@gmail.com" class="value contact-link" id="email-address" title="Kirim Email ke achmadnurrafiqi@gmail.com">achmadnurrafiqi@gmail.com</a>
+                                        <button class="btn-copy" id="btn-copy" type="button" aria-label="Salin alamat email" title="Salin Email">
+                                            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <span class="sr-only" id="copy-status" aria-live="polite"></span>
+                                </div>
+                            </div>
+
+                            <a href="https://wa.me/6281226759891" target="_blank" rel="noopener noreferrer" class="contact-item contact-item-link" title="Hubungi melalui WhatsApp (+62 812-2675-9891)">
+                                <div class="icon-wrap" aria-hidden="true"><i class="fa-brands fa-whatsapp"></i></div>
+                                <div class="contact-meta">
+                                    <span class="label">WhatsApp / HP:</span>
+                                    <span class="value">+62 812-2675-9891</span>
+                                </div>
+                            </a>
+
+                            <a href="https://maps.google.com/?q=Semarang,+Indonesia" target="_blank" rel="noopener noreferrer" class="contact-item contact-item-link" title="Buka Lokasi Semarang di Google Maps">
+                                <div class="icon-wrap" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></div>
+                                <div class="contact-meta">
+                                    <span class="label">Lokasi:</span>
+                                    <span class="value">Semarang / Indonesia</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-container">
+            <p>&copy; <span id="current-year">2026</span> <strong>Rafi</strong>.Terimakasih.</p>
+        </div>
+
+        <button class="scroll-top-btn" id="scroll-top-btn" type="button" aria-label="Kembali ke bagian atas">
+            <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+        </button>
+    </footer>
+
+    <script src="script.js" defer></script>
+</body>
+</html>
