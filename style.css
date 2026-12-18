@@ -2305,6 +2305,95 @@ a.contact-item:hover .icon-wrap {
     transition: transform 0.45s ease-out, opacity 0.45s ease-out;
 }
 
+/* Plane follower cursor: native cursor hidden, a dot leads and the airplane trails behind.
+   Only active when JS adds .plane-follower-on (fine pointer + motion allowed);
+   otherwise the original airplane image cursor above is used. */
+html.plane-follower-on,
+html.plane-follower-on *,
+html.plane-follower-on *::before,
+html.plane-follower-on *::after {
+    cursor: none !important;
+}
+
+html.plane-follower-on input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+html.plane-follower-on textarea,
+html.plane-follower-on [contenteditable="true"] {
+    cursor: text !important;
+}
+
+html.plane-follower-on :disabled,
+html.plane-follower-on [aria-disabled="true"] {
+    cursor: not-allowed !important;
+}
+
+.cursor-dot,
+.plane-follower {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    display: none;
+    will-change: transform;
+}
+
+html.plane-follower-on .cursor-dot,
+html.plane-follower-on .plane-follower {
+    display: block;
+}
+
+.cursor-dot {
+    z-index: 10000;
+    width: 0;
+    height: 0;
+    transition: opacity 0.2s ease;
+}
+
+.cursor-dot::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--text-main);
+    box-shadow: 0 0 0 2px var(--c-lime);
+    transform: translate(-50%, -50%);
+    transition:
+        width 0.2s ease,
+        height 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.15s ease;
+}
+
+.cursor-dot.is-hover::after {
+    width: 36px;
+    height: 36px;
+    background-color: rgba(201, 242, 51, 0.28);
+    box-shadow: 0 0 0 2px var(--text-main);
+}
+
+.cursor-dot.is-pressed::after {
+    transform: translate(-50%, -50%) scale(0.7);
+}
+
+.plane-follower {
+    z-index: 9999;
+    width: 44px;
+    height: 44px;
+    max-width: none;
+    user-select: none;
+    filter: drop-shadow(2px 3px 0 rgba(17, 17, 17, 0.22));
+    transition: opacity 0.25s ease;
+}
+
+.cursor-dot.is-text,
+.cursor-dot.is-hidden,
+.plane-follower.is-hidden {
+    opacity: 0;
+}
+
 /* Global user pause toggle stops all continuous animations simultaneously (R-39). */
 html.motion-paused .bg-dot-drift,
 html.motion-paused .bg-shape,

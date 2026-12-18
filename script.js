@@ -525,28 +525,164 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Contrail puffs aligned with the custom 48px airplane cursor tail.
-    let lastTrailTime = 0;
-    let lastX = 0;
-    let lastY = 0;
+    // Plane follower cursor: a precise dot leads, the airplane asset chases behind it.
+    const interactiveSelector =
+        'a[href], button, summary, select, label[for], .btn, .nav-link, .link-btn, .btn-copy, ' +
+        '.scroll-top-btn, .menu-toggle, .marquee-toggle, .motion-toggle-btn, .audio-wave, ' +
+        '.sticker-badge, .abstract-widget, input[type="submit"], input[type="button"], ' +
+        '[role="button"], [role="tab"], [role="switch"]';
+    const textFieldSelector =
+        'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]), ' +
+        'textarea, [contenteditable="true"]';
+
+    const cursorDot = document.createElement('div');
+    cursorDot.className = 'cursor-dot is-hidden';
+    cursorDot.setAttribute('aria-hidden', 'true');
+
+    const planeFollower = document.createElement('img');
+    planeFollower.className = 'plane-follower is-hidden';
+    planeFollower.src = 'assets/images/plane-cursor-48.png?v=2';
+    planeFollower.alt = '';
+    planeFollower.width = 48;
+    planeFollower.height = 48;
+    planeFollower.draggable = false;
+    planeFollower.decoding = 'async';
+    planeFollower.setAttribute('aria-hidden', 'true');
+
+    document.body.append(planeFollower, cursorDot);
+
+    const PLANE_GAP = 42; // distance (px) the plane keeps behind the cursor
+    const FOLLOW_EASE = 0.14; // lower = lazier chase
+    const TURN_EASE = 0.18; // lower = smoother turning
+    const TAIL_OFFSET = 20; // contrail origin behind the plane center
+
+    const follower = {
+        mouseX: 0,
+        mouseY: 0,
+        x: 0,
+        y: 0,
+        angle: 0,
+        started: false,
+        rafId: null,
+        lastPuff: 0
+    };
+
+    function isFollowerAllowed() {
+        return Boolean(finePointerQuery && finePointerQuery.matches) && !isMotionDisabled();
+    }
+
+    function setFollowerVisible(visible) {
+        cursorDot.classList.toggle('is-hidden', !visible);
+        planeFollower.classList.toggle('is-hidden', !visible);
+    }
+
+    function syncFollowerState() {
+        const allowed = isFollowerAllowed();
+        document.documentElement.classList.toggle('plane-follower-on', allowed);
+        if (!allowed) {
+            setFollowerVisible(false);
+            if (follower.rafId) {
+                cancelAnimationFrame(follower.rafId);
+                follower.rafId = null;
+            }
+            follower.started = false;
+        }
+        return allowed;
+    }
+
+    function renderPlane(bank) {
+        const squash = 1 - Math.min(Math.abs(bank), 40) / 160; // fake banking on sharp turns
+        planeFollower.style.transform =
+            `translate3d(${follower.x}px, ${follower.y}px, 0) translate(-50%, -50%) ` +
+            `rotate(${follower.angle}deg) scaleX(${squash})`;
+    }
+
+    function followerTick(now) {
+        const dx = follower.mouseX - follower.x;
+        const dy = follower.mouseY - follower.y;
+        const dist = Math.hypot(dx, dy) || 0.0001;
+        const ux = dx / dist;
+        const uy = dy / dist;
+
+        const prevX = follower.x;
+        const prevY = follower.y;
+        const targetX = follower.mouseX - ux * PLANE_GAP;
+        const targetY = follower.mouseY - uy * PLANE_GAP;
+        follower.x += (targetX - follower.x) * FOLLOW_EASE;
+        follower.y += (targetY - follower.y) * FOLLOW_EASE;
+
+        // The asset's nose points up, so add 90deg to the screen-space heading.
+        let turn = 0;
+        if (dist > PLANE_GAP * 0.5) {
+            const targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+            turn = ((targetAngle - follower.angle + 540) % 360) - 180;
+            follower.angle += turn * TURN_EASE;
+        }
+
+        const speed = Math.hypot(follower.x - prevX, follower.y - prevY);
+        if (speed > 1.4 && now - follower.lastPuff > 40) {
+            follower.lastPuff = now;
+            const heading = ((follower.angle - 90) * Math.PI) / 180;
+            createJetTrailPuff(
+                follower.x - Math.cos(heading) * TAIL_OFFSET,
+                follower.y - Math.sin(heading) * TAIL_OFFSET
+            );
+        }
+
+        renderPlane(turn);
+
+        // Sleep once the plane has settled; the next mousemove wakes it up.
+        if (speed < 0.03 && Math.abs(turn) < 0.3) {
+            follower.rafId = null;
+            return;
+        }
+        follower.rafId = requestAnimationFrame(followerTick);
+    }
 
     window.addEventListener(
         'mousemove',
         (e) => {
-            if (isMotionDisabled()) return;
+            if (!syncFollowerState()) return;
 
-            const now = Date.now();
-            const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+            follower.mouseX = e.clientX;
+            follower.mouseY = e.clientY;
 
-            if (now - lastTrailTime > 45 && dist > 14) {
-                lastTrailTime = now;
-                lastX = e.clientX;
-                lastY = e.clientY;
-                createJetTrailPuff(e.clientX, e.clientY + 34);
+            if (!follower.started) {
+                follower.started = true;
+                follower.x = e.clientX;
+                follower.y = e.clientY + PLANE_GAP;
+                follower.angle = 0;
+                renderPlane(0);
+            }
+
+            setFollowerVisible(true);
+            cursorDot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+
+            const target = e.target instanceof Element ? e.target : null;
+            cursorDot.classList.toggle('is-hover', Boolean(target && target.closest(interactiveSelector)));
+            cursorDot.classList.toggle('is-text', Boolean(target && target.closest(textFieldSelector)));
+
+            if (!follower.rafId) {
+                follower.rafId = requestAnimationFrame(followerTick);
             }
         },
         { passive: true }
     );
+
+    document.addEventListener('mouseout', (e) => {
+        if (!e.relatedTarget) setFollowerVisible(false);
+    });
+    window.addEventListener('blur', () => setFollowerVisible(false));
+    window.addEventListener('mousedown', () => cursorDot.classList.add('is-pressed'));
+    window.addEventListener('mouseup', () => cursorDot.classList.remove('is-pressed'));
+    // Re-check after clicks (e.g. the motion pause toggle) and OS motion preference changes.
+    window.addEventListener('click', () => setTimeout(syncFollowerState, 0));
+    if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+        reducedMotionQuery.addEventListener('change', syncFollowerState);
+    }
+    if (finePointerQuery && finePointerQuery.addEventListener) {
+        finePointerQuery.addEventListener('change', syncFollowerState);
+    }
 
     function createJetTrailPuff(x, y) {
         const puff = document.createElement('span');
