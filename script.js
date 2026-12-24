@@ -525,7 +525,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Plane follower cursor: a dot/ring leads and the airplane chases behind on both Windows and mobile.
+    // Plane follower cursor: a dot/touch ring leads and the airplane chases behind on both Windows and mobile.
     const interactiveSelector =
         'a[href], button, summary, select, label[for], .btn, .nav-link, .link-btn, .btn-copy, ' +
         '.scroll-top-btn, .menu-toggle, .marquee-toggle, .motion-toggle-btn, .audio-wave, ' +
@@ -535,39 +535,47 @@ document.addEventListener('DOMContentLoaded', () => {
         'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]), ' +
         'textarea, [contenteditable="true"]';
 
+    // Embedded 64x64 crisp pixel-art sprite derived from plane.png so it loads
+    // instantly with zero 404 risk and minimal GPU texture overhead on mobile & desktop.
+    const PLANE_SPRITE_DATA_URI =
+        'data:image/png;base64,' +
+        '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';
+
     const cursorDot = document.createElement('div');
     cursorDot.className = 'cursor-dot is-hidden';
     cursorDot.setAttribute('aria-hidden', 'true');
 
-    const planeSources = [
-        'plane.png',
-        'plane-cursor-48.png?v=2',
-        'assets/images/plane-cursor-48.png?v=2',
-        'assets/images/plane.png',
-        'plane-cursor.png?v=2',
-        'assets/images/plane-cursor.png?v=2'
-    ];
-    let planeSourceIndex = 0;
-
     const planeFollower = document.createElement('img');
     planeFollower.className = 'plane-follower is-hidden';
+    planeFollower.src = PLANE_SPRITE_DATA_URI;
     planeFollower.alt = '';
     planeFollower.width = 44;
     planeFollower.height = 44;
     planeFollower.draggable = false;
-    planeFollower.decoding = 'async';
+    planeFollower.decoding = 'sync';
     planeFollower.setAttribute('aria-hidden', 'true');
-    planeFollower.addEventListener('error', () => {
-        planeSourceIndex += 1;
-        if (planeSourceIndex < planeSources.length) {
-            planeFollower.src = planeSources[planeSourceIndex];
-        } else {
-            planeFollower.hidden = true;
-        }
-    });
-    planeFollower.src = planeSources[0];
 
-    document.body.append(planeFollower, cursorDot);
+    // Pre-allocated pool of contrail puffs updated purely with GPU transforms & opacity.
+    const PUFF_POOL_SIZE = 10;
+    const PUFF_DURATION = 0.42;
+    const puffPool = [];
+    const followerFragment = document.createDocumentFragment();
+    for (let i = 0; i < PUFF_POOL_SIZE; i += 1) {
+        const el = document.createElement('span');
+        el.className = 'jet-trail-puff';
+        el.setAttribute('aria-hidden', 'true');
+        followerFragment.appendChild(el);
+        puffPool.push({
+            el,
+            active: false,
+            x: 0,
+            y: 0,
+            baseScale: 0.7,
+            age: 0
+        });
+    }
+    followerFragment.append(planeFollower, cursorDot);
+    document.body.appendChild(followerFragment);
 
     const PLANE_GAP = 42; // distance (px) the plane keeps behind the cursor/touch
     const FOLLOW_EASE = 0.14; // 60fps reference easing; lower = lazier chase
@@ -580,60 +588,152 @@ document.addEventListener('DOMContentLoaded', () => {
         x: 0,
         y: 0,
         angle: 0,
+        bank: 0,
         started: false,
         rafId: null,
         lastTime: 0,
         lastPuff: 0,
-        lastTouchTime: 0,
-        mode: 'mouse'
+        puffCursor: 0,
+        activePuffs: 0,
+        dotDirty: false,
+        allowed: false,
+        mode: '',
+        planeVisible: false,
+        dotVisible: false,
+        isHover: false,
+        isText: false,
+        isPressed: false,
+        lastHoverEl: null
     };
 
-    function isFollowerAllowed() {
-        return !isMotionDisabled();
+    function clearPuffs() {
+        if (follower.activePuffs === 0) return;
+        for (let i = 0; i < puffPool.length; i += 1) {
+            if (puffPool[i].active) {
+                puffPool[i].active = false;
+                puffPool[i].el.style.opacity = '0';
+            }
+        }
+        follower.activePuffs = 0;
+    }
+
+    function spawnPuff(x, y) {
+        const puff = puffPool[follower.puffCursor];
+        follower.puffCursor = (follower.puffCursor + 1) % PUFF_POOL_SIZE;
+        if (!puff.active) {
+            puff.active = true;
+            follower.activePuffs += 1;
+        }
+        puff.x = x;
+        puff.y = y;
+        puff.baseScale = 0.55 + Math.random() * 0.45;
+        puff.age = 0;
+    }
+
+    function tickPuffs(dt) {
+        if (follower.activePuffs === 0) return;
+        for (let i = 0; i < puffPool.length; i += 1) {
+            const puff = puffPool[i];
+            if (!puff.active) continue;
+            puff.age += dt;
+            if (puff.age >= PUFF_DURATION) {
+                puff.active = false;
+                puff.el.style.opacity = '0';
+                follower.activePuffs -= 1;
+                continue;
+            }
+            const progress = puff.age / PUFF_DURATION;
+            const eased = 1 - (1 - progress) * (1 - progress);
+            const scale = puff.baseScale * (0.65 + eased * 1.15);
+            const opacity = 0.72 * (1 - progress);
+            puff.el.style.transform = `translate3d(${puff.x.toFixed(1)}px, ${puff.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(2)})`;
+            puff.el.style.opacity = opacity.toFixed(3);
+        }
     }
 
     function setFollowerVisible(planeVisible, dotVisible = planeVisible) {
-        planeFollower.classList.toggle('is-hidden', !planeVisible);
-        cursorDot.classList.toggle('is-hidden', !dotVisible);
+        if (follower.planeVisible !== planeVisible) {
+            follower.planeVisible = planeVisible;
+            planeFollower.classList.toggle('is-hidden', !planeVisible);
+        }
+        if (follower.dotVisible !== dotVisible) {
+            follower.dotVisible = dotVisible;
+            cursorDot.classList.toggle('is-hidden', !dotVisible);
+        }
+    }
+
+    function setFollowerMode(nextMode) {
+        if (follower.mode === nextMode) return;
+        follower.mode = nextMode;
+        const isTouch = nextMode === 'touch';
+        document.documentElement.classList.toggle('plane-hide-cursor', !isTouch);
+        cursorDot.classList.toggle('is-touch', isTouch);
+    }
+
+    function setDotPressed(pressed) {
+        if (follower.isPressed === pressed) return;
+        follower.isPressed = pressed;
+        cursorDot.classList.toggle('is-pressed', pressed);
+    }
+
+    function updateHoverClasses(target) {
+        if (target === follower.lastHoverEl) return;
+        follower.lastHoverEl = target;
+        const el = target instanceof Element ? target : null;
+        const nextHover = Boolean(el && el.closest(interactiveSelector));
+        const nextText = Boolean(el && el.closest(textFieldSelector));
+        if (follower.isHover !== nextHover) {
+            follower.isHover = nextHover;
+            cursorDot.classList.toggle('is-hover', nextHover);
+        }
+        if (follower.isText !== nextText) {
+            follower.isText = nextText;
+            cursorDot.classList.toggle('is-text', nextText);
+        }
     }
 
     function syncFollowerState() {
-        const allowed = isFollowerAllowed();
-        document.documentElement.classList.toggle('plane-follower-on', allowed);
-        if (!allowed) {
-            document.documentElement.classList.remove('plane-hide-cursor');
-            setFollowerVisible(false, false);
-            if (follower.rafId) {
-                cancelAnimationFrame(follower.rafId);
-                follower.rafId = null;
+        const allowed = !isMotionDisabled();
+        if (follower.allowed !== allowed) {
+            follower.allowed = allowed;
+            document.documentElement.classList.toggle('plane-follower-on', allowed);
+            if (!allowed) {
+                document.documentElement.classList.remove('plane-hide-cursor');
+                follower.mode = '';
+                setFollowerVisible(false, false);
+                setDotPressed(false);
+                clearPuffs();
+                if (follower.rafId) {
+                    cancelAnimationFrame(follower.rafId);
+                    follower.rafId = null;
+                }
+                follower.lastTime = 0;
+                follower.started = false;
             }
-            follower.lastTime = 0;
-            follower.started = false;
         }
         return allowed;
     }
 
-    function renderPlane(bank) {
-        const squash = 1 - Math.min(Math.abs(bank), 40) / 160; // fake banking on sharp turns
+    function renderPlane() {
+        const squash = 1 - Math.min(Math.abs(follower.bank), 40) / 160;
         planeFollower.style.transform =
-            `translate3d(${follower.x}px, ${follower.y}px, 0) translate(-50%, -50%) ` +
-            `rotate(${follower.angle}deg) scaleX(${squash})`;
+            `translate3d(${follower.x.toFixed(1)}px, ${follower.y.toFixed(1)}px, 0) translate(-50%, -50%) ` +
+            `rotate(${follower.angle.toFixed(2)}deg) scaleX(${squash.toFixed(3)})`;
     }
 
-    function isSyntheticMouseEvent(e) {
-        if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) {
-            return true;
+    function ensureTickRunning() {
+        if (!follower.rafId) {
+            follower.lastTime = 0;
+            follower.rafId = requestAnimationFrame(followerTick);
         }
-        return Date.now() - follower.lastTouchTime < 900;
     }
 
-    function updateFollowerTarget(clientX, clientY, target, isTouch) {
-        follower.mode = isTouch ? 'touch' : 'mouse';
-        document.documentElement.classList.toggle('plane-hide-cursor', !isTouch);
-        cursorDot.classList.toggle('is-touch', isTouch);
+    function updateFollowerTarget(clientX, clientY, target, isTouch, checkHover) {
+        setFollowerMode(isTouch ? 'touch' : 'mouse');
 
         follower.mouseX = clientX;
         follower.mouseY = clientY;
+        follower.dotDirty = true;
 
         if (!follower.started) {
             follower.started = true;
@@ -641,20 +741,16 @@ document.addEventListener('DOMContentLoaded', () => {
             follower.x = clientX;
             follower.y = startBelow ? clientY + PLANE_GAP : Math.max(24, clientY - PLANE_GAP);
             follower.angle = startBelow ? 0 : 180;
-            renderPlane(0);
+            follower.bank = 0;
+            renderPlane();
         }
 
         setFollowerVisible(true, true);
-        cursorDot.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
-
-        const el = target instanceof Element ? target : null;
-        cursorDot.classList.toggle('is-hover', Boolean(el && el.closest(interactiveSelector)));
-        cursorDot.classList.toggle('is-text', Boolean(el && el.closest(textFieldSelector)));
-
-        if (!follower.rafId) {
-            follower.lastTime = 0;
-            follower.rafId = requestAnimationFrame(followerTick);
+        if (checkHover) {
+            updateHoverClasses(target);
         }
+
+        ensureTickRunning();
     }
 
     function followerTick(now) {
@@ -662,6 +758,11 @@ document.addEventListener('DOMContentLoaded', () => {
             ? Math.min(0.05, Math.max(0.001, (now - follower.lastTime) / 1000))
             : 1 / 60;
         follower.lastTime = now;
+
+        if (follower.dotDirty) {
+            follower.dotDirty = false;
+            cursorDot.style.transform = `translate3d(${follower.mouseX.toFixed(1)}px, ${follower.mouseY.toFixed(1)}px, 0)`;
+        }
 
         const frameScale = dt * 60;
         const followStep = 1 - Math.pow(1 - FOLLOW_EASE, frameScale);
@@ -681,57 +782,95 @@ document.addEventListener('DOMContentLoaded', () => {
         follower.x += (targetX - follower.x) * followStep;
         follower.y += (targetY - follower.y) * followStep;
 
-        // The asset's nose points up, so add 90deg to the screen-space heading.
+        // The sprite's nose points up, so add 90deg to screen-space heading.
         let turn = 0;
         if (dist > PLANE_GAP * 0.5) {
             const targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
             turn = ((targetAngle - follower.angle + 540) % 360) - 180;
             follower.angle += turn * turnStep;
         }
+        follower.bank += (Math.max(-40, Math.min(40, turn)) - follower.bank) * turnStep;
 
         const stepDist = Math.hypot(follower.x - prevX, follower.y - prevY);
         const speedPerFrame = stepDist / Math.max(frameScale, 0.2);
-        if (speedPerFrame > 1.4 && now - follower.lastPuff > 40) {
+        if (speedPerFrame > 1.4 && now - follower.lastPuff > 45) {
             follower.lastPuff = now;
             const heading = ((follower.angle - 90) * Math.PI) / 180;
-            createJetTrailPuff(
+            spawnPuff(
                 follower.x - Math.cos(heading) * TAIL_OFFSET,
                 follower.y - Math.sin(heading) * TAIL_OFFSET
             );
         }
 
+        tickPuffs(dt);
+
         const remaining = Math.hypot(targetX - follower.x, targetY - follower.y);
-        if (remaining < 0.2 && Math.abs(turn) < 0.3) {
+        const settled = remaining < 0.2 && Math.abs(turn) < 0.3 && Math.abs(follower.bank) < 0.3;
+        if (settled) {
             follower.x = targetX;
             follower.y = targetY;
-            renderPlane(0);
+            follower.bank = 0;
+        }
+        renderPlane();
+
+        if (settled && follower.activePuffs === 0) {
             follower.rafId = null;
             follower.lastTime = 0;
             return;
         }
-
-        renderPlane(turn);
         follower.rafId = requestAnimationFrame(followerTick);
     }
 
-    window.addEventListener(
-        'mousemove',
-        (e) => {
-            if (isSyntheticMouseEvent(e)) return;
-            if (!syncFollowerState()) return;
-            updateFollowerTarget(e.clientX, e.clientY, e.target, false);
-        },
-        { passive: true }
-    );
+    syncFollowerState();
 
+    // Desktop mouse & pen input (Pointer Events reliably distinguish mouse/pen from touch).
+    if ('PointerEvent' in window) {
+        window.addEventListener(
+            'pointermove',
+            (e) => {
+                if (e.pointerType === 'touch') return;
+                if (!follower.allowed && !syncFollowerState()) return;
+                updateFollowerTarget(e.clientX, e.clientY, e.target, false, true);
+            },
+            { passive: true }
+        );
+        window.addEventListener(
+            'pointerdown',
+            (e) => {
+                if (e.pointerType === 'touch') return;
+                setDotPressed(true);
+            },
+            { passive: true }
+        );
+        window.addEventListener(
+            'pointerup',
+            (e) => {
+                if (e.pointerType === 'touch') return;
+                setDotPressed(false);
+            },
+            { passive: true }
+        );
+    } else {
+        window.addEventListener(
+            'mousemove',
+            (e) => {
+                if (!follower.allowed && !syncFollowerState()) return;
+                updateFollowerTarget(e.clientX, e.clientY, e.target, false, true);
+            },
+            { passive: true }
+        );
+        window.addEventListener('mousedown', () => setDotPressed(true), { passive: true });
+        window.addEventListener('mouseup', () => setDotPressed(false), { passive: true });
+    }
+
+    // Mobile & touchscreen input (passive touch listeners keep native scroll silky smooth).
     window.addEventListener(
         'touchstart',
         (e) => {
-            follower.lastTouchTime = Date.now();
-            if (!syncFollowerState()) return;
+            if (!follower.allowed && !syncFollowerState()) return;
             const touch = e.touches && e.touches[0];
             if (!touch) return;
-            updateFollowerTarget(touch.clientX, touch.clientY, e.target, true);
+            updateFollowerTarget(touch.clientX, touch.clientY, e.target, true, true);
         },
         { passive: true }
     );
@@ -739,22 +878,25 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener(
         'touchmove',
         (e) => {
-            follower.lastTouchTime = Date.now();
-            if (!syncFollowerState()) return;
+            if (!follower.allowed) return;
             if (e.touches && e.touches.length > 1) return;
             const touch = e.touches && e.touches[0];
             if (!touch) return;
-            const targetUnderTouch = document.elementFromPoint(touch.clientX, touch.clientY);
-            updateFollowerTarget(touch.clientX, touch.clientY, targetUnderTouch || e.target, true);
+            // Skip DOM hit-testing during touchmove to avoid forced layout/reflow jank.
+            updateFollowerTarget(touch.clientX, touch.clientY, null, true, false);
         },
         { passive: true }
     );
 
     function handleTouchEnd(e) {
-        follower.lastTouchTime = Date.now();
-        if (!syncFollowerState() || !follower.started) return;
+        if (!follower.allowed || !follower.started) return;
         if (e.touches && e.touches.length > 0) return;
-        cursorDot.classList.remove('is-pressed', 'is-hover');
+        setDotPressed(false);
+        if (follower.isHover) {
+            follower.isHover = false;
+            follower.lastHoverEl = null;
+            cursorDot.classList.remove('is-hover');
+        }
         // Keep the plane visible at its last position after the finger lifts.
         setFollowerVisible(true, false);
     }
@@ -763,21 +905,17 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     document.addEventListener('mouseout', (e) => {
-        if (follower.mode === 'touch' || isSyntheticMouseEvent(e)) return;
+        if (follower.mode === 'touch') return;
         if (!e.relatedTarget) setFollowerVisible(false, false);
     });
     window.addEventListener('blur', () => {
+        setDotPressed(false);
         if (follower.mode === 'touch') {
-            cursorDot.classList.add('is-hidden');
+            setFollowerVisible(follower.planeVisible, false);
             return;
         }
         setFollowerVisible(false, false);
     });
-    window.addEventListener('mousedown', (e) => {
-        if (isSyntheticMouseEvent(e)) return;
-        cursorDot.classList.add('is-pressed');
-    });
-    window.addEventListener('mouseup', () => cursorDot.classList.remove('is-pressed'));
     window.addEventListener(
         'resize',
         () => {
@@ -788,7 +926,7 @@ document.addEventListener('DOMContentLoaded', () => {
             follower.mouseY = Math.min(maxY, Math.max(24, follower.mouseY));
             follower.x = Math.min(maxX, Math.max(24, follower.x));
             follower.y = Math.min(maxY, Math.max(24, follower.y));
-            if (!follower.rafId) renderPlane(0);
+            if (!follower.rafId) renderPlane();
         },
         { passive: true }
     );
@@ -796,26 +934,6 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('click', () => setTimeout(syncFollowerState, 0));
     if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
         reducedMotionQuery.addEventListener('change', syncFollowerState);
-    }
-
-    function createJetTrailPuff(x, y) {
-        const puff = document.createElement('span');
-        puff.className = 'jet-trail-puff';
-        const size = Math.floor(Math.random() * 6) + 6;
-        puff.style.width = `${size}px`;
-        puff.style.height = `${size}px`;
-        puff.style.left = `${x}px`;
-        puff.style.top = `${y}px`;
-        document.body.appendChild(puff);
-
-        requestAnimationFrame(() => {
-            puff.style.transform = 'translate(-50%, -50%) scale(1.6)';
-            puff.style.opacity = '0';
-        });
-
-        setTimeout(() => {
-            puff.remove();
-        }, 460);
     }
 
     const themeToggleBtn = document.getElementById('theme-toggle-btn');
