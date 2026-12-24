@@ -2403,10 +2403,6 @@ html.plane-follower-on .plane-follower {
     transform: translate(-50%, -50%) scale(0.7);
 }
 
-.cursor-dot.is-touch {
-    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
-}
-
 .plane-follower {
     z-index: 9999;
     width: 44px;
@@ -2416,17 +2412,6 @@ html.plane-follower-on .plane-follower {
     image-rendering: auto;
     user-select: none;
     transition: opacity 0.22s ease;
-}
-
-/* Mobile touch mode offloads plane flight completely to the GPU compositor thread
-   so fast scrolling never causes main-thread rAF stutter. */
-.plane-follower.is-touch-mode {
-    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-}
-
-.plane-follower.no-transition,
-.cursor-dot.no-transition {
-    transition: none !important;
 }
 
 .cursor-dot.is-text,

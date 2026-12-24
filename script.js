@@ -602,13 +602,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(followerFragment);
 
     const PLANE_GAP = 42; // leash distance (px) the plane keeps behind the cursor/touch
-    const SPRING_OMEGA = 12.5; // desktop critically damped spring stiffness
-    const ANGLE_RATE = 15; // desktop smooth heading turn speed
+    const SPRING_OMEGA = 12.5; // critically damped spring stiffness (frame-rate independent)
+    const ANGLE_RATE = 15; // heading turn speed (1/s)
+    const DOT_TOUCH_RATE = 26; // smooth touch ring tracking rate (1/s) for 60Hz & 120Hz displays
     const TAIL_OFFSET = 20; // contrail origin behind the plane center
+    const SYNTHETIC_MOUSE_GUARD_MS = 850; // ignore compatibility mouse events fired after touch
 
     const follower = {
         mouseX: 0,
         mouseY: 0,
+        dotX: 0,
+        dotY: 0,
         goalX: 0,
         goalY: 0,
         x: 0,
@@ -619,9 +623,10 @@ document.addEventListener('DOMContentLoaded', () => {
         bank: 0,
         started: false,
         rafId: null,
-        touchRafId: null,
         lastTime: 0,
         lastPuff: 0,
+        lastTouchTime: -SYNTHETIC_MOUSE_GUARD_MS,
+        activeTouchId: null,
         puffCursor: 0,
         activePuffs: 0,
         allowed: false,
@@ -679,16 +684,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function stopFollowerLoops() {
+    function stopFollowerLoop() {
         if (follower.rafId) {
             cancelAnimationFrame(follower.rafId);
             follower.rafId = null;
         }
-        if (follower.touchRafId) {
-            cancelAnimationFrame(follower.touchRafId);
-            follower.touchRafId = null;
-        }
         follower.lastTime = 0;
+    }
+
+    function ensureFollowerLoop() {
+        if (!follower.rafId) {
+            follower.lastTime = 0;
+            follower.rafId = requestAnimationFrame(followerTick);
+        }
+    }
+
+    function isSyntheticMouseEvent(e) {
+        if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) {
+            return true;
+        }
+        return performance.now() - follower.lastTouchTime < SYNTHETIC_MOUSE_GUARD_MS;
+    }
+
+    function findTouchById(touchList, id) {
+        if (!touchList || touchList.length === 0) return null;
+        if (id !== null) {
+            for (let i = 0; i < touchList.length; i += 1) {
+                if (touchList[i].identifier === id) return touchList[i];
+            }
+        }
+        return null;
     }
 
     function setFollowerVisible(planeVisible, dotVisible = planeVisible) {
@@ -708,21 +733,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const isTouch = nextMode === 'touch';
         document.documentElement.classList.toggle('plane-hide-cursor', !isTouch);
         cursorDot.classList.toggle('is-touch', isTouch);
-        planeFollower.classList.toggle('is-touch-mode', isTouch);
         if (isTouch) {
-            // Stop desktop JS spring loop & puffs; touch flight runs purely on GPU compositor CSS transitions.
-            if (follower.rafId) {
-                cancelAnimationFrame(follower.rafId);
-                follower.rafId = null;
-                follower.lastTime = 0;
-            }
-            follower.vx = 0;
-            follower.vy = 0;
-            follower.bank = 0;
             clearPuffs();
-        } else if (follower.touchRafId) {
-            cancelAnimationFrame(follower.touchRafId);
-            follower.touchRafId = null;
         }
     }
 
@@ -755,12 +767,12 @@ document.addEventListener('DOMContentLoaded', () => {
             document.documentElement.classList.toggle('plane-follower-on', allowed);
             if (!allowed) {
                 document.documentElement.classList.remove('plane-hide-cursor');
-                planeFollower.classList.remove('is-touch-mode');
                 follower.mode = '';
+                follower.activeTouchId = null;
                 setFollowerVisible(false, false);
                 setDotPressed(false);
                 clearPuffs();
-                stopFollowerLoops();
+                stopFollowerLoop();
                 follower.started = false;
                 follower.vx = 0;
                 follower.vy = 0;
@@ -769,12 +781,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return allowed;
     }
 
-    function renderDot(x, y) {
-        cursorDot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    function renderDot() {
+        cursorDot.style.transform = `translate3d(${follower.dotX.toFixed(1)}px, ${follower.dotY.toFixed(1)}px, 0)`;
     }
 
     function renderPlane() {
-        const squash = follower.mode === 'touch' ? 1 : 1 - Math.min(Math.abs(follower.bank), 36) / 170;
+        const squash = 1 - Math.min(Math.abs(follower.bank), 36) / 170;
         planeFollower.style.transform =
             `translate3d(${follower.x.toFixed(1)}px, ${follower.y.toFixed(1)}px, 0) translate(-50%, -50%) ` +
             `rotate(${follower.angle.toFixed(2)}deg) scaleX(${squash.toFixed(3)})`;
@@ -794,6 +806,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function initFollowerAt(clientX, clientY) {
         follower.started = true;
         const startBelow = clientY + PLANE_GAP <= window.innerHeight - 24;
+        follower.dotX = clientX;
+        follower.dotY = clientY;
         follower.goalX = clientX;
         follower.goalY = startBelow ? clientY + PLANE_GAP : Math.max(24, clientY - PLANE_GAP);
         follower.x = follower.goalX;
@@ -802,46 +816,8 @@ document.addEventListener('DOMContentLoaded', () => {
         follower.vy = 0;
         follower.angle = startBelow ? 0 : 180;
         follower.bank = 0;
-
-        // Place initial position immediately without transitioning in from (0, 0).
-        planeFollower.classList.add('no-transition');
-        cursorDot.classList.add('no-transition');
-        renderDot(clientX, clientY);
+        renderDot();
         renderPlane();
-        void planeFollower.offsetWidth;
-        planeFollower.classList.remove('no-transition');
-        cursorDot.classList.remove('no-transition');
-    }
-
-    function commitTouchFrame() {
-        follower.touchRafId = null;
-        if (!follower.allowed || follower.mode !== 'touch') return;
-
-        const clientX = follower.mouseX;
-        const clientY = follower.mouseY;
-
-        if (!follower.started) {
-            initFollowerAt(clientX, clientY);
-            setFollowerVisible(true, true);
-            return;
-        }
-
-        // Update trailing leash & shortest-arc unwrapped angle, then let GPU CSS transition fly smoothly.
-        const dx = clientX - follower.goalX;
-        const dy = clientY - follower.goalY;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 12) {
-            const targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-            const delta = ((targetAngle - follower.angle + 540) % 360) - 180;
-            follower.angle += delta;
-        }
-        pullLeashGoal(clientX, clientY);
-        follower.x = follower.goalX;
-        follower.y = follower.goalY;
-
-        renderDot(clientX, clientY);
-        renderPlane();
-        setFollowerVisible(true, true);
     }
 
     function updateTouchTarget(clientX, clientY, target, isStart) {
@@ -849,27 +825,22 @@ document.addEventListener('DOMContentLoaded', () => {
         follower.mouseX = clientX;
         follower.mouseY = clientY;
 
-        if (isStart) {
-            if (target) updateHoverClasses(target);
-            if (follower.started && !follower.dotVisible) {
-                // Snap touch ring straight to the new tap spot while the plane glides from its parked spot.
-                cursorDot.classList.add('no-transition');
-                renderDot(clientX, clientY);
-                void cursorDot.offsetWidth;
-                cursorDot.classList.remove('no-transition');
-            }
-            if (follower.touchRafId) {
-                cancelAnimationFrame(follower.touchRafId);
-                follower.touchRafId = null;
-            }
-            commitTouchFrame();
-            return;
+        if (!follower.started) {
+            initFollowerAt(clientX, clientY);
+        } else if (isStart && !follower.dotVisible) {
+            // Place the touch ring directly at a new tap without jumping the plane.
+            follower.dotX = clientX;
+            follower.dotY = clientY;
+            renderDot();
         }
 
-        // Gate touchmove writes to at most 1 commit per frame; GPU handles all interpolation during fast scroll.
-        if (!follower.touchRafId) {
-            follower.touchRafId = requestAnimationFrame(commitTouchFrame);
+        pullLeashGoal(clientX, clientY);
+        setFollowerVisible(true, true);
+        if (isStart && target) {
+            updateHoverClasses(target);
         }
+
+        ensureFollowerLoop();
     }
 
     function updateMouseTarget(clientX, clientY, target) {
@@ -883,15 +854,13 @@ document.addEventListener('DOMContentLoaded', () => {
         pullLeashGoal(clientX, clientY);
         setFollowerVisible(true, true);
         updateHoverClasses(target);
-
-        if (!follower.rafId) {
-            follower.lastTime = 0;
-            follower.rafId = requestAnimationFrame(followerTick);
-        }
+        ensureFollowerLoop();
     }
 
+    // Single unified requestAnimationFrame loop with delta-time interpolation for both
+    // desktop mouse and mobile touch (identical speed on 60Hz & 120Hz screens).
     function followerTick(now) {
-        if (follower.mode !== 'mouse') {
+        if (!follower.allowed || !follower.started) {
             follower.rafId = null;
             follower.lastTime = 0;
             return;
@@ -902,7 +871,22 @@ document.addEventListener('DOMContentLoaded', () => {
             : 1 / 60;
         follower.lastTime = now;
 
-        renderDot(follower.mouseX, follower.mouseY);
+        let dotRemaining = 0;
+        if (follower.mode === 'touch') {
+            const dotAlpha = 1 - Math.exp(-DOT_TOUCH_RATE * dt);
+            follower.dotX += (follower.mouseX - follower.dotX) * dotAlpha;
+            follower.dotY += (follower.mouseY - follower.dotY) * dotAlpha;
+            dotRemaining = Math.hypot(follower.mouseX - follower.dotX, follower.mouseY - follower.dotY);
+            if (dotRemaining < 0.2) {
+                follower.dotX = follower.mouseX;
+                follower.dotY = follower.mouseY;
+                dotRemaining = 0;
+            }
+        } else {
+            follower.dotX = follower.mouseX;
+            follower.dotY = follower.mouseY;
+        }
+        renderDot();
 
         // Exact analytical critically damped spring toward the leash goal (zero overshoot, C1 smooth).
         const exp = Math.exp(-SPRING_OMEGA * dt);
@@ -920,17 +904,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const dx = follower.mouseX - follower.x;
         const dy = follower.mouseY - follower.y;
         const dist = Math.hypot(dx, dy);
-        const angleStep = 1 - Math.exp(-ANGLE_RATE * dt);
+        const angleAlpha = 1 - Math.exp(-ANGLE_RATE * dt);
         let turn = 0;
         if (dist > 10) {
             const targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
             turn = ((targetAngle - follower.angle + 540) % 360) - 180;
-            follower.angle += turn * angleStep;
+            follower.angle += turn * angleAlpha;
         }
-        follower.bank += (Math.max(-36, Math.min(36, turn)) - follower.bank) * angleStep;
+        follower.bank += (Math.max(-36, Math.min(36, turn)) - follower.bank) * angleAlpha;
 
         const speedPxPerSec = Math.hypot(follower.vx, follower.vy);
-        if (speedPxPerSec > 90 && now - follower.lastPuff > 48) {
+        if (follower.mode === 'mouse' && speedPxPerSec > 90 && now - follower.lastPuff > 48) {
             follower.lastPuff = now;
             const heading = ((follower.angle - 90) * Math.PI) / 180;
             spawnPuff(
@@ -945,6 +929,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const settled =
             remaining < 0.25 &&
             speedPxPerSec < 4 &&
+            dotRemaining === 0 &&
             Math.abs(turn) < 0.3 &&
             Math.abs(follower.bank) < 0.3;
 
@@ -967,12 +952,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     syncFollowerState();
 
-    // Desktop mouse & pen input (Pointer Events reliably distinguish mouse/pen from touch).
+    // Desktop mouse & pen input, ignoring synthetic mouse events emitted after touch.
     if ('PointerEvent' in window) {
         window.addEventListener(
             'pointermove',
             (e) => {
-                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'touch' || isSyntheticMouseEvent(e)) return;
                 if (!follower.allowed && !syncFollowerState()) return;
                 updateMouseTarget(e.clientX, e.clientY, e.target);
             },
@@ -981,7 +966,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener(
             'pointerdown',
             (e) => {
-                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'touch' || isSyntheticMouseEvent(e)) return;
                 setDotPressed(true);
             },
             { passive: true }
@@ -989,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener(
             'pointerup',
             (e) => {
-                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'touch' || isSyntheticMouseEvent(e)) return;
                 setDotPressed(false);
             },
             { passive: true }
@@ -998,22 +983,40 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener(
             'mousemove',
             (e) => {
+                if (isSyntheticMouseEvent(e)) return;
                 if (!follower.allowed && !syncFollowerState()) return;
                 updateMouseTarget(e.clientX, e.clientY, e.target);
             },
             { passive: true }
         );
-        window.addEventListener('mousedown', () => setDotPressed(true), { passive: true });
-        window.addEventListener('mouseup', () => setDotPressed(false), { passive: true });
+        window.addEventListener(
+            'mousedown',
+            (e) => {
+                if (isSyntheticMouseEvent(e)) return;
+                setDotPressed(true);
+            },
+            { passive: true }
+        );
+        window.addEventListener(
+            'mouseup',
+            (e) => {
+                if (isSyntheticMouseEvent(e)) return;
+                setDotPressed(false);
+            },
+            { passive: true }
+        );
     }
 
-    // Mobile & touchscreen input: GPU compositor transitions keep fast scrolling 60-120fps.
+    // Mobile & touchscreen input: passive touch events keep native scroll unobstructed
+    // while the unified delta-time rAF loop smoothly interpolates dot & plane.
     window.addEventListener(
         'touchstart',
         (e) => {
+            follower.lastTouchTime = performance.now();
             if (!follower.allowed && !syncFollowerState()) return;
-            const touch = e.touches && e.touches[0];
+            const touch = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
             if (!touch) return;
+            follower.activeTouchId = touch.identifier;
             updateTouchTarget(touch.clientX, touch.clientY, e.target, true);
         },
         { passive: true }
@@ -1022,38 +1025,54 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener(
         'touchmove',
         (e) => {
+            follower.lastTouchTime = performance.now();
             if (!follower.allowed) return;
-            if (e.touches && e.touches.length > 1) return;
-            const touch = e.touches && e.touches[0];
+            const touch =
+                findTouchById(e.touches, follower.activeTouchId) ||
+                (e.touches && e.touches.length === 1 ? e.touches[0] : null);
             if (!touch) return;
+            follower.activeTouchId = touch.identifier;
             updateTouchTarget(touch.clientX, touch.clientY, null, false);
         },
         { passive: true }
     );
 
     function handleTouchEnd(e) {
+        follower.lastTouchTime = performance.now();
         if (!follower.allowed || !follower.started) return;
-        if (e.touches && e.touches.length > 0) return;
-        if (follower.touchRafId) {
-            cancelAnimationFrame(follower.touchRafId);
-            follower.touchRafId = null;
-            commitTouchFrame();
+
+        const endedTouch = findTouchById(e.changedTouches, follower.activeTouchId);
+        if (endedTouch) {
+            follower.mouseX = endedTouch.clientX;
+            follower.mouseY = endedTouch.clientY;
+            pullLeashGoal(endedTouch.clientX, endedTouch.clientY);
+            follower.activeTouchId = null;
         }
+
+        if (e.touches && e.touches.length > 0) {
+            if (follower.activeTouchId === null) {
+                follower.activeTouchId = e.touches[0].identifier;
+            }
+            return;
+        }
+
+        follower.activeTouchId = null;
         setDotPressed(false);
         if (follower.isHover) {
             follower.isHover = false;
             follower.lastHoverEl = null;
             cursorDot.classList.remove('is-hover');
         }
-        // Keep the plane visible at its last position after the finger lifts.
+        // Keep the plane visible and let the rAF spring glide it smoothly to the final touch point.
         setFollowerVisible(true, false);
+        ensureFollowerLoop();
     }
 
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     document.addEventListener('mouseout', (e) => {
-        if (follower.mode === 'touch') return;
+        if (follower.mode === 'touch' || isSyntheticMouseEvent(e)) return;
         if (!e.relatedTarget) setFollowerVisible(false, false);
     });
     window.addEventListener('blur', () => {
@@ -1072,12 +1091,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const maxY = Math.max(24, window.innerHeight - 24);
             follower.mouseX = Math.min(maxX, Math.max(24, follower.mouseX));
             follower.mouseY = Math.min(maxY, Math.max(24, follower.mouseY));
+            follower.dotX = Math.min(maxX, Math.max(24, follower.dotX));
+            follower.dotY = Math.min(maxY, Math.max(24, follower.dotY));
             follower.goalX = Math.min(maxX, Math.max(24, follower.goalX));
             follower.goalY = Math.min(maxY, Math.max(24, follower.goalY));
             follower.x = Math.min(maxX, Math.max(24, follower.x));
             follower.y = Math.min(maxY, Math.max(24, follower.y));
             if (!follower.rafId) {
-                renderDot(follower.mouseX, follower.mouseY);
+                renderDot();
                 renderPlane();
             }
         },
