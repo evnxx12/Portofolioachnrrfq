@@ -540,6 +540,12 @@ main,
     display: none;
 }
 
+/* Hidden per request: background animations keep running, and the OS
+   "reduce motion" setting still pauses them automatically. */
+.motion-toggle-btn {
+    display: none !important;
+}
+
 .motion-toggle-btn[aria-pressed="true"] .icon-motion-pause {
     display: none;
 }
@@ -2305,24 +2311,24 @@ a.contact-item:hover .icon-wrap {
     transition: transform 0.45s ease-out, opacity 0.45s ease-out;
 }
 
-/* Plane follower cursor: native cursor hidden, a dot leads and the airplane trails behind.
-   Only active when JS adds .plane-follower-on (fine pointer + motion allowed);
-   otherwise the original airplane image cursor above is used. */
-html.plane-follower-on,
-html.plane-follower-on *,
-html.plane-follower-on *::before,
-html.plane-follower-on *::after {
+/* Plane follower cursor: a dot/touch ring leads and the airplane trails behind on desktop & mobile.
+   .plane-follower-on displays the follower elements whenever motion is enabled;
+   .plane-hide-cursor hides the native OS pointer only when mouse input is active. */
+html.plane-hide-cursor,
+html.plane-hide-cursor *,
+html.plane-hide-cursor *::before,
+html.plane-hide-cursor *::after {
     cursor: none !important;
 }
 
-html.plane-follower-on input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
-html.plane-follower-on textarea,
-html.plane-follower-on [contenteditable="true"] {
+html.plane-hide-cursor input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+html.plane-hide-cursor textarea,
+html.plane-hide-cursor [contenteditable="true"] {
     cursor: text !important;
 }
 
-html.plane-follower-on :disabled,
-html.plane-follower-on [aria-disabled="true"] {
+html.plane-hide-cursor :disabled,
+html.plane-hide-cursor [aria-disabled="true"] {
     cursor: not-allowed !important;
 }
 
@@ -2372,6 +2378,19 @@ html.plane-follower-on .plane-follower {
     height: 36px;
     background-color: rgba(201, 242, 51, 0.28);
     box-shadow: 0 0 0 2px var(--text-main);
+}
+
+.cursor-dot.is-touch::after {
+    width: 30px;
+    height: 30px;
+    background-color: rgba(201, 242, 51, 0.3);
+    box-shadow: 0 0 0 2px var(--text-main);
+}
+
+.cursor-dot.is-touch.is-hover::after {
+    width: 40px;
+    height: 40px;
+    background-color: rgba(201, 242, 51, 0.42);
 }
 
 .cursor-dot.is-pressed::after {
