@@ -539,15 +539,33 @@ document.addEventListener('DOMContentLoaded', () => {
     cursorDot.className = 'cursor-dot is-hidden';
     cursorDot.setAttribute('aria-hidden', 'true');
 
+    const planeSources = [
+        'plane.png',
+        'plane-cursor-48.png?v=2',
+        'assets/images/plane-cursor-48.png?v=2',
+        'assets/images/plane.png',
+        'plane-cursor.png?v=2',
+        'assets/images/plane-cursor.png?v=2'
+    ];
+    let planeSourceIndex = 0;
+
     const planeFollower = document.createElement('img');
     planeFollower.className = 'plane-follower is-hidden';
-    planeFollower.src = 'assets/images/plane-cursor-48.png?v=2';
     planeFollower.alt = '';
-    planeFollower.width = 48;
-    planeFollower.height = 48;
+    planeFollower.width = 44;
+    planeFollower.height = 44;
     planeFollower.draggable = false;
     planeFollower.decoding = 'async';
     planeFollower.setAttribute('aria-hidden', 'true');
+    planeFollower.addEventListener('error', () => {
+        planeSourceIndex += 1;
+        if (planeSourceIndex < planeSources.length) {
+            planeFollower.src = planeSources[planeSourceIndex];
+        } else {
+            planeFollower.hidden = true;
+        }
+    });
+    planeFollower.src = planeSources[0];
 
     document.body.append(planeFollower, cursorDot);
 

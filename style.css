@@ -2402,6 +2402,8 @@ html.plane-follower-on .plane-follower {
     width: 44px;
     height: 44px;
     max-width: none;
+    object-fit: contain;
+    image-rendering: pixelated;
     user-select: none;
     filter: drop-shadow(2px 3px 0 rgba(17, 17, 17, 0.22));
     transition: opacity 0.25s ease;
