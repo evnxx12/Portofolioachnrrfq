@@ -2238,7 +2238,6 @@ a.contact-item:hover .icon-wrap {
 .js-ready .reveal-item {
     opacity: 0;
     transform: translate3d(0, 22px, 0) scale(0.985);
-    will-change: transform, opacity;
     transition: opacity 0.54s var(--ease-out-expo), transform 0.54s var(--ease-out-expo);
     transition-delay: calc(var(--stagger, 0) * 50ms);
 }
@@ -2250,21 +2249,23 @@ a.contact-item:hover .icon-wrap {
 .js-ready .reveal-item.is-visible {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    will-change: auto;
 }
 
-/* Native compositor scroll-driven subtle depth inside cropped image frames. */
-@supports (animation-timeline: view()) {
-    @keyframes subtleMediaGlide {
-        from { transform: scale(1.08) translateY(-4%); }
-        to { transform: scale(1.08) translateY(4%); }
-    }
+/* Native compositor scroll-driven subtle depth inside cropped image frames (desktop only
+   to keep fast mobile scrolling free of large-image scaling overhead). */
+@media (pointer: fine) {
+    @supports (animation-timeline: view()) {
+        @keyframes subtleMediaGlide {
+            from { transform: scale(1.08) translateY(-4%); }
+            to { transform: scale(1.08) translateY(4%); }
+        }
 
-    .about-frame img,
-    .project-img-box img {
-        animation: subtleMediaGlide linear both;
-        animation-timeline: view();
-        animation-range: entry 0% exit 100%;
+        .about-frame img,
+        .project-img-box img {
+            animation: subtleMediaGlide linear both;
+            animation-timeline: view();
+            animation-range: entry 0% exit 100%;
+        }
     }
 }
 
@@ -2402,21 +2403,50 @@ html.plane-follower-on .plane-follower {
     transform: translate(-50%, -50%) scale(0.7);
 }
 
+.cursor-dot.is-touch {
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
 .plane-follower {
     z-index: 9999;
     width: 44px;
     height: 44px;
     max-width: none;
     object-fit: contain;
-    image-rendering: pixelated;
+    image-rendering: auto;
     user-select: none;
     transition: opacity 0.22s ease;
+}
+
+/* Mobile touch mode offloads plane flight completely to the GPU compositor thread
+   so fast scrolling never causes main-thread rAF stutter. */
+.plane-follower.is-touch-mode {
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.plane-follower.no-transition,
+.cursor-dot.no-transition {
+    transition: none !important;
 }
 
 .cursor-dot.is-text,
 .cursor-dot.is-hidden,
 .plane-follower.is-hidden {
     opacity: 0;
+}
+
+/* Keep mobile fast-scrolling smooth by avoiding continuous background overdraw & unused GPU layers. */
+@media (pointer: coarse) {
+    .bg-dot-drift,
+    .bg-shape {
+        animation: none;
+        will-change: auto;
+    }
+
+    .jet-trail-puff {
+        display: none;
+        will-change: auto;
+    }
 }
 
 /* Global user pause toggle stops all continuous animations simultaneously (R-39). */

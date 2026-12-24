@@ -355,7 +355,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const scrollProgressEl = document.getElementById('scroll-progress');
     let scrollRafId = 0;
+    let cachedMaxScroll = getMaxScroll();
+    let lastIsScrolled = false;
+    let lastShowScrollTop = false;
+
+    window.addEventListener(
+        'resize',
+        () => {
+            cachedMaxScroll = getMaxScroll();
+        },
+        { passive: true }
+    );
+    window.addEventListener(
+        'load',
+        () => {
+            cachedMaxScroll = getMaxScroll();
+        },
+        { passive: true }
+    );
 
     function syncScrollState() {
         scrollRafId = 0;
@@ -366,21 +385,26 @@ document.addEventListener('DOMContentLoaded', () => {
             smoothScrollState.targetY = y;
         }
 
-        if (header) {
-            header.classList.toggle('is-scrolled', y > 12);
+        const isScrolled = y > 12;
+        if (header && lastIsScrolled !== isScrolled) {
+            lastIsScrolled = isScrolled;
+            header.classList.toggle('is-scrolled', isScrolled);
         }
 
-        if (scrollTopBtn) {
-            scrollTopBtn.classList.toggle('show', y > 300);
+        const showScrollTop = y > 300;
+        if (scrollTopBtn && lastShowScrollTop !== showScrollTop) {
+            lastShowScrollTop = showScrollTop;
+            scrollTopBtn.classList.toggle('show', showScrollTop);
         }
 
-        if (!supportsCssScrollTimeline) {
-            const maxScroll = getMaxScroll();
-            const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
-            document.documentElement.style.setProperty('--scroll-progress', ratio.toFixed(4));
+        if (!supportsCssScrollTimeline && scrollProgressEl) {
+            const ratio = cachedMaxScroll > 0 ? Math.min(1, Math.max(0, y / cachedMaxScroll)) : 0;
+            scrollProgressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
         }
 
-        renderBackgroundParallax();
+        if (finePointerQuery && finePointerQuery.matches) {
+            renderBackgroundParallax();
+        }
     }
 
     window.addEventListener(
@@ -535,11 +559,11 @@ document.addEventListener('DOMContentLoaded', () => {
         'input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]), ' +
         'textarea, [contenteditable="true"]';
 
-    // Embedded 64x64 crisp pixel-art sprite derived from plane.png so it loads
-    // instantly with zero 404 risk and minimal GPU texture overhead on mobile & desktop.
+    // Embedded 96x96 crisp sprite derived from plane.png: Retina-sharp at 44px,
+    // zero 404 risk, and silky-smooth when rotated on both Windows & mobile GPUs.
     const PLANE_SPRITE_DATA_URI =
         'data:image/png;base64,' +
-        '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';
+        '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';
 
     const cursorDot = document.createElement('div');
     cursorDot.className = 'cursor-dot is-hidden';
@@ -555,7 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
     planeFollower.decoding = 'sync';
     planeFollower.setAttribute('aria-hidden', 'true');
 
-    // Pre-allocated pool of contrail puffs updated purely with GPU transforms & opacity.
+    // Pre-allocated pool of contrail puffs (desktop mouse mode; hidden on coarse touchscreens).
     const PUFF_POOL_SIZE = 10;
     const PUFF_DURATION = 0.42;
     const puffPool = [];
@@ -577,25 +601,29 @@ document.addEventListener('DOMContentLoaded', () => {
     followerFragment.append(planeFollower, cursorDot);
     document.body.appendChild(followerFragment);
 
-    const PLANE_GAP = 42; // distance (px) the plane keeps behind the cursor/touch
-    const FOLLOW_EASE = 0.14; // 60fps reference easing; lower = lazier chase
-    const TURN_EASE = 0.18; // 60fps reference easing; lower = smoother turning
+    const PLANE_GAP = 42; // leash distance (px) the plane keeps behind the cursor/touch
+    const SPRING_OMEGA = 12.5; // desktop critically damped spring stiffness
+    const ANGLE_RATE = 15; // desktop smooth heading turn speed
     const TAIL_OFFSET = 20; // contrail origin behind the plane center
 
     const follower = {
         mouseX: 0,
         mouseY: 0,
+        goalX: 0,
+        goalY: 0,
         x: 0,
         y: 0,
+        vx: 0,
+        vy: 0,
         angle: 0,
         bank: 0,
         started: false,
         rafId: null,
+        touchRafId: null,
         lastTime: 0,
         lastPuff: 0,
         puffCursor: 0,
         activePuffs: 0,
-        dotDirty: false,
         allowed: false,
         mode: '',
         planeVisible: false,
@@ -651,6 +679,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function stopFollowerLoops() {
+        if (follower.rafId) {
+            cancelAnimationFrame(follower.rafId);
+            follower.rafId = null;
+        }
+        if (follower.touchRafId) {
+            cancelAnimationFrame(follower.touchRafId);
+            follower.touchRafId = null;
+        }
+        follower.lastTime = 0;
+    }
+
     function setFollowerVisible(planeVisible, dotVisible = planeVisible) {
         if (follower.planeVisible !== planeVisible) {
             follower.planeVisible = planeVisible;
@@ -668,6 +708,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const isTouch = nextMode === 'touch';
         document.documentElement.classList.toggle('plane-hide-cursor', !isTouch);
         cursorDot.classList.toggle('is-touch', isTouch);
+        planeFollower.classList.toggle('is-touch-mode', isTouch);
+        if (isTouch) {
+            // Stop desktop JS spring loop & puffs; touch flight runs purely on GPU compositor CSS transitions.
+            if (follower.rafId) {
+                cancelAnimationFrame(follower.rafId);
+                follower.rafId = null;
+                follower.lastTime = 0;
+            }
+            follower.vx = 0;
+            follower.vy = 0;
+            follower.bank = 0;
+            clearPuffs();
+        } else if (follower.touchRafId) {
+            cancelAnimationFrame(follower.touchRafId);
+            follower.touchRafId = null;
+        }
     }
 
     function setDotPressed(pressed) {
@@ -699,101 +755,182 @@ document.addEventListener('DOMContentLoaded', () => {
             document.documentElement.classList.toggle('plane-follower-on', allowed);
             if (!allowed) {
                 document.documentElement.classList.remove('plane-hide-cursor');
+                planeFollower.classList.remove('is-touch-mode');
                 follower.mode = '';
                 setFollowerVisible(false, false);
                 setDotPressed(false);
                 clearPuffs();
-                if (follower.rafId) {
-                    cancelAnimationFrame(follower.rafId);
-                    follower.rafId = null;
-                }
-                follower.lastTime = 0;
+                stopFollowerLoops();
                 follower.started = false;
+                follower.vx = 0;
+                follower.vy = 0;
             }
         }
         return allowed;
     }
 
+    function renderDot(x, y) {
+        cursorDot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    }
+
     function renderPlane() {
-        const squash = 1 - Math.min(Math.abs(follower.bank), 40) / 160;
+        const squash = follower.mode === 'touch' ? 1 : 1 - Math.min(Math.abs(follower.bank), 36) / 170;
         planeFollower.style.transform =
             `translate3d(${follower.x.toFixed(1)}px, ${follower.y.toFixed(1)}px, 0) translate(-50%, -50%) ` +
             `rotate(${follower.angle.toFixed(2)}deg) scaleX(${squash.toFixed(3)})`;
     }
 
-    function ensureTickRunning() {
+    function pullLeashGoal(clientX, clientY) {
+        const gdx = clientX - follower.goalX;
+        const gdy = clientY - follower.goalY;
+        const gdist = Math.hypot(gdx, gdy);
+        if (gdist > PLANE_GAP) {
+            const pullRatio = (gdist - PLANE_GAP) / gdist;
+            follower.goalX += gdx * pullRatio;
+            follower.goalY += gdy * pullRatio;
+        }
+    }
+
+    function initFollowerAt(clientX, clientY) {
+        follower.started = true;
+        const startBelow = clientY + PLANE_GAP <= window.innerHeight - 24;
+        follower.goalX = clientX;
+        follower.goalY = startBelow ? clientY + PLANE_GAP : Math.max(24, clientY - PLANE_GAP);
+        follower.x = follower.goalX;
+        follower.y = follower.goalY;
+        follower.vx = 0;
+        follower.vy = 0;
+        follower.angle = startBelow ? 0 : 180;
+        follower.bank = 0;
+
+        // Place initial position immediately without transitioning in from (0, 0).
+        planeFollower.classList.add('no-transition');
+        cursorDot.classList.add('no-transition');
+        renderDot(clientX, clientY);
+        renderPlane();
+        void planeFollower.offsetWidth;
+        planeFollower.classList.remove('no-transition');
+        cursorDot.classList.remove('no-transition');
+    }
+
+    function commitTouchFrame() {
+        follower.touchRafId = null;
+        if (!follower.allowed || follower.mode !== 'touch') return;
+
+        const clientX = follower.mouseX;
+        const clientY = follower.mouseY;
+
+        if (!follower.started) {
+            initFollowerAt(clientX, clientY);
+            setFollowerVisible(true, true);
+            return;
+        }
+
+        // Update trailing leash & shortest-arc unwrapped angle, then let GPU CSS transition fly smoothly.
+        const dx = clientX - follower.goalX;
+        const dy = clientY - follower.goalY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 12) {
+            const targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+            const delta = ((targetAngle - follower.angle + 540) % 360) - 180;
+            follower.angle += delta;
+        }
+        pullLeashGoal(clientX, clientY);
+        follower.x = follower.goalX;
+        follower.y = follower.goalY;
+
+        renderDot(clientX, clientY);
+        renderPlane();
+        setFollowerVisible(true, true);
+    }
+
+    function updateTouchTarget(clientX, clientY, target, isStart) {
+        setFollowerMode('touch');
+        follower.mouseX = clientX;
+        follower.mouseY = clientY;
+
+        if (isStart) {
+            if (target) updateHoverClasses(target);
+            if (follower.started && !follower.dotVisible) {
+                // Snap touch ring straight to the new tap spot while the plane glides from its parked spot.
+                cursorDot.classList.add('no-transition');
+                renderDot(clientX, clientY);
+                void cursorDot.offsetWidth;
+                cursorDot.classList.remove('no-transition');
+            }
+            if (follower.touchRafId) {
+                cancelAnimationFrame(follower.touchRafId);
+                follower.touchRafId = null;
+            }
+            commitTouchFrame();
+            return;
+        }
+
+        // Gate touchmove writes to at most 1 commit per frame; GPU handles all interpolation during fast scroll.
+        if (!follower.touchRafId) {
+            follower.touchRafId = requestAnimationFrame(commitTouchFrame);
+        }
+    }
+
+    function updateMouseTarget(clientX, clientY, target) {
+        setFollowerMode('mouse');
+        follower.mouseX = clientX;
+        follower.mouseY = clientY;
+
+        if (!follower.started) {
+            initFollowerAt(clientX, clientY);
+        }
+        pullLeashGoal(clientX, clientY);
+        setFollowerVisible(true, true);
+        updateHoverClasses(target);
+
         if (!follower.rafId) {
             follower.lastTime = 0;
             follower.rafId = requestAnimationFrame(followerTick);
         }
     }
 
-    function updateFollowerTarget(clientX, clientY, target, isTouch, checkHover) {
-        setFollowerMode(isTouch ? 'touch' : 'mouse');
-
-        follower.mouseX = clientX;
-        follower.mouseY = clientY;
-        follower.dotDirty = true;
-
-        if (!follower.started) {
-            follower.started = true;
-            const startBelow = clientY + PLANE_GAP <= window.innerHeight - 24;
-            follower.x = clientX;
-            follower.y = startBelow ? clientY + PLANE_GAP : Math.max(24, clientY - PLANE_GAP);
-            follower.angle = startBelow ? 0 : 180;
-            follower.bank = 0;
-            renderPlane();
-        }
-
-        setFollowerVisible(true, true);
-        if (checkHover) {
-            updateHoverClasses(target);
-        }
-
-        ensureTickRunning();
-    }
-
     function followerTick(now) {
+        if (follower.mode !== 'mouse') {
+            follower.rafId = null;
+            follower.lastTime = 0;
+            return;
+        }
+
         const dt = follower.lastTime
             ? Math.min(0.05, Math.max(0.001, (now - follower.lastTime) / 1000))
             : 1 / 60;
         follower.lastTime = now;
 
-        if (follower.dotDirty) {
-            follower.dotDirty = false;
-            cursorDot.style.transform = `translate3d(${follower.mouseX.toFixed(1)}px, ${follower.mouseY.toFixed(1)}px, 0)`;
-        }
+        renderDot(follower.mouseX, follower.mouseY);
 
-        const frameScale = dt * 60;
-        const followStep = 1 - Math.pow(1 - FOLLOW_EASE, frameScale);
-        const turnStep = 1 - Math.pow(1 - TURN_EASE, frameScale);
+        // Exact analytical critically damped spring toward the leash goal (zero overshoot, C1 smooth).
+        const exp = Math.exp(-SPRING_OMEGA * dt);
+        const ox = follower.x - follower.goalX;
+        const oy = follower.y - follower.goalY;
+        const ax = follower.vx + SPRING_OMEGA * ox;
+        const ay = follower.vy + SPRING_OMEGA * oy;
+        const nextX = follower.goalX + (ox + ax * dt) * exp;
+        const nextY = follower.goalY + (oy + ay * dt) * exp;
+        follower.vx = (follower.vx - SPRING_OMEGA * ax * dt) * exp;
+        follower.vy = (follower.vy - SPRING_OMEGA * ay * dt) * exp;
+        follower.x = nextX;
+        follower.y = nextY;
 
         const dx = follower.mouseX - follower.x;
         const dy = follower.mouseY - follower.y;
         const dist = Math.hypot(dx, dy);
-        const currentHeadingRad = ((follower.angle - 90) * Math.PI) / 180;
-        const ux = dist > 0.5 ? dx / dist : Math.cos(currentHeadingRad);
-        const uy = dist > 0.5 ? dy / dist : Math.sin(currentHeadingRad);
-
-        const prevX = follower.x;
-        const prevY = follower.y;
-        const targetX = follower.mouseX - ux * PLANE_GAP;
-        const targetY = follower.mouseY - uy * PLANE_GAP;
-        follower.x += (targetX - follower.x) * followStep;
-        follower.y += (targetY - follower.y) * followStep;
-
-        // The sprite's nose points up, so add 90deg to screen-space heading.
+        const angleStep = 1 - Math.exp(-ANGLE_RATE * dt);
         let turn = 0;
-        if (dist > PLANE_GAP * 0.5) {
+        if (dist > 10) {
             const targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
             turn = ((targetAngle - follower.angle + 540) % 360) - 180;
-            follower.angle += turn * turnStep;
+            follower.angle += turn * angleStep;
         }
-        follower.bank += (Math.max(-40, Math.min(40, turn)) - follower.bank) * turnStep;
+        follower.bank += (Math.max(-36, Math.min(36, turn)) - follower.bank) * angleStep;
 
-        const stepDist = Math.hypot(follower.x - prevX, follower.y - prevY);
-        const speedPerFrame = stepDist / Math.max(frameScale, 0.2);
-        if (speedPerFrame > 1.4 && now - follower.lastPuff > 45) {
+        const speedPxPerSec = Math.hypot(follower.vx, follower.vy);
+        if (speedPxPerSec > 90 && now - follower.lastPuff > 48) {
             follower.lastPuff = now;
             const heading = ((follower.angle - 90) * Math.PI) / 180;
             spawnPuff(
@@ -804,11 +941,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tickPuffs(dt);
 
-        const remaining = Math.hypot(targetX - follower.x, targetY - follower.y);
-        const settled = remaining < 0.2 && Math.abs(turn) < 0.3 && Math.abs(follower.bank) < 0.3;
+        const remaining = Math.hypot(follower.goalX - follower.x, follower.goalY - follower.y);
+        const settled =
+            remaining < 0.25 &&
+            speedPxPerSec < 4 &&
+            Math.abs(turn) < 0.3 &&
+            Math.abs(follower.bank) < 0.3;
+
         if (settled) {
-            follower.x = targetX;
-            follower.y = targetY;
+            follower.x = follower.goalX;
+            follower.y = follower.goalY;
+            follower.vx = 0;
+            follower.vy = 0;
             follower.bank = 0;
         }
         renderPlane();
@@ -830,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
             (e) => {
                 if (e.pointerType === 'touch') return;
                 if (!follower.allowed && !syncFollowerState()) return;
-                updateFollowerTarget(e.clientX, e.clientY, e.target, false, true);
+                updateMouseTarget(e.clientX, e.clientY, e.target);
             },
             { passive: true }
         );
@@ -855,7 +999,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'mousemove',
             (e) => {
                 if (!follower.allowed && !syncFollowerState()) return;
-                updateFollowerTarget(e.clientX, e.clientY, e.target, false, true);
+                updateMouseTarget(e.clientX, e.clientY, e.target);
             },
             { passive: true }
         );
@@ -863,14 +1007,14 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('mouseup', () => setDotPressed(false), { passive: true });
     }
 
-    // Mobile & touchscreen input (passive touch listeners keep native scroll silky smooth).
+    // Mobile & touchscreen input: GPU compositor transitions keep fast scrolling 60-120fps.
     window.addEventListener(
         'touchstart',
         (e) => {
             if (!follower.allowed && !syncFollowerState()) return;
             const touch = e.touches && e.touches[0];
             if (!touch) return;
-            updateFollowerTarget(touch.clientX, touch.clientY, e.target, true, true);
+            updateTouchTarget(touch.clientX, touch.clientY, e.target, true);
         },
         { passive: true }
     );
@@ -882,8 +1026,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.touches && e.touches.length > 1) return;
             const touch = e.touches && e.touches[0];
             if (!touch) return;
-            // Skip DOM hit-testing during touchmove to avoid forced layout/reflow jank.
-            updateFollowerTarget(touch.clientX, touch.clientY, null, true, false);
+            updateTouchTarget(touch.clientX, touch.clientY, null, false);
         },
         { passive: true }
     );
@@ -891,6 +1034,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function handleTouchEnd(e) {
         if (!follower.allowed || !follower.started) return;
         if (e.touches && e.touches.length > 0) return;
+        if (follower.touchRafId) {
+            cancelAnimationFrame(follower.touchRafId);
+            follower.touchRafId = null;
+            commitTouchFrame();
+        }
         setDotPressed(false);
         if (follower.isHover) {
             follower.isHover = false;
@@ -924,9 +1072,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const maxY = Math.max(24, window.innerHeight - 24);
             follower.mouseX = Math.min(maxX, Math.max(24, follower.mouseX));
             follower.mouseY = Math.min(maxY, Math.max(24, follower.mouseY));
+            follower.goalX = Math.min(maxX, Math.max(24, follower.goalX));
+            follower.goalY = Math.min(maxY, Math.max(24, follower.goalY));
             follower.x = Math.min(maxX, Math.max(24, follower.x));
             follower.y = Math.min(maxY, Math.max(24, follower.y));
-            if (!follower.rafId) renderPlane();
+            if (!follower.rafId) {
+                renderDot(follower.mouseX, follower.mouseY);
+                renderPlane();
+            }
         },
         { passive: true }
     );
