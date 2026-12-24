@@ -602,9 +602,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(followerFragment);
 
     const PLANE_GAP = 42; // leash distance (px) the plane keeps behind the cursor/touch
-    const SPRING_OMEGA = 12.5; // critically damped spring stiffness (frame-rate independent)
-    const ANGLE_RATE = 15; // heading turn speed (1/s)
-    const DOT_TOUCH_RATE = 26; // smooth touch ring tracking rate (1/s) for 60Hz & 120Hz displays
+    const PLANE_HALF_SIZE = 22; // half of 44px sprite width/height to avoid % translate each frame
+    const SPRING_OMEGA = 11.5; // critically damped spring stiffness (frame-rate independent)
+    const ANGLE_RATE = 14; // heading turn speed (1/s)
+    const DOT_TOUCH_RATE = 20; // smooth touch ring tracking rate (1/s) for 60Hz & 120Hz displays
     const TAIL_OFFSET = 20; // contrail origin behind the plane center
     const SYNTHETIC_MOUSE_GUARD_MS = 850; // ignore compatibility mouse events fired after touch
 
@@ -622,6 +623,8 @@ document.addEventListener('DOMContentLoaded', () => {
         angle: 0,
         bank: 0,
         started: false,
+        isTouching: false,
+        lastScrollY: window.scrollY,
         rafId: null,
         lastTime: 0,
         lastPuff: 0,
@@ -768,6 +771,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!allowed) {
                 document.documentElement.classList.remove('plane-hide-cursor');
                 follower.mode = '';
+                follower.isTouching = false;
                 follower.activeTouchId = null;
                 setFollowerVisible(false, false);
                 setDotPressed(false);
@@ -782,13 +786,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderDot() {
-        cursorDot.style.transform = `translate3d(${follower.dotX.toFixed(1)}px, ${follower.dotY.toFixed(1)}px, 0)`;
+        cursorDot.style.transform = `translate3d(${follower.dotX.toFixed(2)}px, ${follower.dotY.toFixed(2)}px, 0)`;
     }
 
     function renderPlane() {
         const squash = 1 - Math.min(Math.abs(follower.bank), 36) / 170;
         planeFollower.style.transform =
-            `translate3d(${follower.x.toFixed(1)}px, ${follower.y.toFixed(1)}px, 0) translate(-50%, -50%) ` +
+            `translate3d(${(follower.x - PLANE_HALF_SIZE).toFixed(2)}px, ${(follower.y - PLANE_HALF_SIZE).toFixed(2)}px, 0) ` +
             `rotate(${follower.angle.toFixed(2)}deg) scaleX(${squash.toFixed(3)})`;
     }
 
@@ -822,6 +826,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateTouchTarget(clientX, clientY, target, isStart) {
         setFollowerMode('touch');
+        follower.isTouching = true;
+        follower.lastScrollY = window.scrollY;
         follower.mouseX = clientX;
         follower.mouseY = clientY;
 
@@ -834,7 +840,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderDot();
         }
 
-        pullLeashGoal(clientX, clientY);
         setFollowerVisible(true, true);
         if (isStart && target) {
             updateHoverClasses(target);
@@ -845,6 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateMouseTarget(clientX, clientY, target) {
         setFollowerMode('mouse');
+        follower.isTouching = false;
         follower.mouseX = clientX;
         follower.mouseY = clientY;
 
@@ -871,6 +877,18 @@ document.addEventListener('DOMContentLoaded', () => {
             : 1 / 60;
         follower.lastTime = now;
 
+        // Bridge Android Chrome's ~200ms async touchmove throttling during active finger scroll:
+        // while a finger is dragging the page, 1px of scrollY corresponds to -1px of finger clientY.
+        if (follower.mode === 'touch' && follower.isTouching) {
+            const currentScrollY = window.scrollY;
+            const deltaScrollY = currentScrollY - follower.lastScrollY;
+            if (deltaScrollY !== 0) {
+                follower.lastScrollY = currentScrollY;
+                const maxY = Math.max(24, window.innerHeight - 16);
+                follower.mouseY = Math.min(maxY, Math.max(16, follower.mouseY - deltaScrollY));
+            }
+        }
+
         let dotRemaining = 0;
         if (follower.mode === 'touch') {
             const dotAlpha = 1 - Math.exp(-DOT_TOUCH_RATE * dt);
@@ -882,6 +900,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 follower.dotY = follower.mouseY;
                 dotRemaining = 0;
             }
+            pullLeashGoal(follower.dotX, follower.dotY);
         } else {
             follower.dotX = follower.mouseX;
             follower.dotY = follower.mouseY;
@@ -901,8 +920,8 @@ document.addEventListener('DOMContentLoaded', () => {
         follower.x = nextX;
         follower.y = nextY;
 
-        const dx = follower.mouseX - follower.x;
-        const dy = follower.mouseY - follower.y;
+        const dx = follower.dotX - follower.x;
+        const dy = follower.dotY - follower.y;
         const dist = Math.hypot(dx, dy);
         const angleAlpha = 1 - Math.exp(-ANGLE_RATE * dt);
         let turn = 0;
@@ -942,7 +961,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         renderPlane();
 
-        if (settled && follower.activePuffs === 0) {
+        // Keep the rAF loop alive while a finger is touching so scrollY updates are caught immediately.
+        if (settled && follower.activePuffs === 0 && !follower.isTouching) {
             follower.rafId = null;
             follower.lastTime = 0;
             return;
@@ -1045,6 +1065,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (endedTouch) {
             follower.mouseX = endedTouch.clientX;
             follower.mouseY = endedTouch.clientY;
+            follower.lastScrollY = window.scrollY;
             pullLeashGoal(endedTouch.clientX, endedTouch.clientY);
             follower.activeTouchId = null;
         }
@@ -1056,6 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        follower.isTouching = false;
         follower.activeTouchId = null;
         setDotPressed(false);
         if (follower.isHover) {
@@ -1076,6 +1098,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!e.relatedTarget) setFollowerVisible(false, false);
     });
     window.addEventListener('blur', () => {
+        follower.isTouching = false;
+        follower.activeTouchId = null;
         setDotPressed(false);
         if (follower.mode === 'touch') {
             setFollowerVisible(follower.planeVisible, false);

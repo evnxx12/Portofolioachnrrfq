@@ -2345,6 +2345,7 @@ html.plane-hide-cursor [aria-disabled="true"] {
     pointer-events: none;
     display: none;
     will-change: transform, opacity;
+    backface-visibility: hidden;
     contain: layout style;
 }
 
@@ -2391,12 +2392,14 @@ html.plane-follower-on .plane-follower {
     height: 30px;
     background-color: rgba(201, 242, 51, 0.3);
     box-shadow: 0 0 0 2px var(--text-main);
+    transition: background-color 0.16s ease, transform 0.14s ease;
 }
 
 .cursor-dot.is-touch.is-hover::after {
-    width: 40px;
-    height: 40px;
+    width: 30px;
+    height: 30px;
     background-color: rgba(201, 242, 51, 0.42);
+    transform: translate(-50%, -50%) scale(1.28);
 }
 
 .cursor-dot.is-pressed::after {
